@@ -1,0 +1,6 @@
+/* Worker navigation keeps the same calm, neutral frame as the Client Area. */
+.role-sidebar{background:#fff!important}
+.role-sidebar .sidebar-note{background:linear-gradient(145deg,#f0ebff,#e6fbf6);border:1px solid #e1e8f7}
+.role-sidebar .sidebar-note b{color:#152963}.role-sidebar .sidebar-note span{color:#56668e}.role-sidebar a.selected{background:#f0eaff!important;color:#6638dc!important}
+.role-sidebar a:not(.brand):hover{background:#f8f6ff;color:#6638dc}
+.sidebar-action{background:linear-gradient(110deg,#7430e8,#504cdd);color:#fff!important;text-decoration:none;text-align:center;border-radius:18px;padding:10px;font:700 12px inherit;margin-top:3px}
