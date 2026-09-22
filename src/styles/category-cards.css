@@ -1,0 +1,8 @@
+/* Category cards need a dedicated content area and footer so labels never collide with arrows. */
+.job-cat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.job-cat{height:185px;padding:20px}
+.job-cat b{font-size:16px;line-height:1.25;margin-top:13px}
+.job-cat p{font-size:13px;line-height:1.48;margin:10px 0 0;padding-bottom:28px}
+.job-cat>svg:last-child{bottom:18px;left:20px}
+@media(max-width:900px){.job-cat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.job-cat-grid{grid-template-columns:1fr}.job-cat{height:170px}}

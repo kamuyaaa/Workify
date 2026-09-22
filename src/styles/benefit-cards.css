@@ -1,0 +1,4 @@
+/* Keep the benefit-card action in a reserved footer area, separate from its description. */
+.benefit{padding-bottom:64px}
+.benefit p{margin-bottom:0}
+.benefit span{bottom:18px}
