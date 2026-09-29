@@ -1,4 +1,1 @@
-/* Keep the benefit-card action in a reserved footer area, separate from its description. */
-.benefit{padding-bottom:64px}
-.benefit p{margin-bottom:0}
-.benefit span{bottom:18px}
+.benefit{padding:0!important;min-height:285px!important;display:flex;flex-direction:column}.benefit-image{width:100%;height:92px;display:block;object-fit:cover}.benefit-content{position:relative;flex:1;padding:13px 22px 46px}.benefit-content h3{margin:10px 0 6px}.benefit-content p{margin:0;padding-right:10px}.benefit-content span{right:22px;bottom:17px}.benefit-content svg{display:block}@media(max-width:560px){.benefit{min-height:255px!important}.benefit-image{height:96px}}

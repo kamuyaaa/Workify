@@ -1,3 +1,4 @@
 /* Prevent shared landing-card colour utilities from making an unselected persona look active. */
 .persona>svg{background:transparent!important;padding:0!important;border-radius:0!important}
 .persona.chosen>svg{color:#6b3dde!important}
+.persona.violet,.persona.blue,.persona.mint,.persona.orange{background:#fff!important;color:#30416d!important}.persona.violet>svg,.persona.blue>svg,.persona.mint>svg,.persona.orange>svg{color:#6b3dde!important}.persona.chosen{background:#f7f4ff!important;color:#30416d!important}
