@@ -5,6 +5,7 @@ import { RoleDashboard } from './RoleDashboard'
 import { AuthPage } from './AuthPage'
 import { ClientPage } from './ClientPages'
 import { WorkerPage } from './WorkerPages'
+import { AdminDashboard, AdminSetupPage } from './AdminPages'
 import { auth } from '../lib/auth'
 import type { ReactElement } from 'react'
 import '../styles/landing.css'
@@ -18,6 +19,12 @@ import '../styles/kenya-stories.css'
 import '../styles/kenya-gallery.css'
 import '../styles/logout.css'
 import '../styles/explore-visual.css'
+import '../styles/category-images.css'
+import '../styles/about-polish.css'
+import '../styles/explore-hero-refresh.css'
+import '../styles/ui-polish.css'
+import '../styles/admin.css'
+import '../styles/home-hero-refresh.css'
 
-const routes: Record<string, ReactElement> = {'/':<LandingPage/>, '/explore-jobs':<ExploreJobsPage/>, '/client':<RoleDashboard role="client"/>, '/client/post-job':<ClientPage page="post"/>, '/client/talent':<ClientPage page="talent"/>, '/client/jobs':<ClientPage page="jobs"/>, '/client/messages':<ClientPage page="messages"/>, '/client/settings':<ClientPage page="settings"/>, '/worker':<RoleDashboard role="worker"/>, '/worker/profile':<WorkerPage page="profile"/>, '/worker/portfolio':<WorkerPage page="portfolio"/>, '/worker/jobs':<WorkerPage page="jobs"/>, '/worker/messages':<WorkerPage page="messages"/>, '/worker/settings':<WorkerPage page="settings"/>, '/about':<AboutPage/>, '/login':<AuthPage initialMode="login"/>, '/signup':<AuthPage initialMode="signup"/>}
-export default function App(){ const path=window.location.pathname; const session=auth.get(); if(path.startsWith('/client')&&(!session||session.user.role!=='client')){window.location.replace('/login');return null} if(path.startsWith('/worker')&&(!session||session.user.role!=='worker')){window.location.replace('/login');return null} return routes[path] ?? <LandingPage/> }
+const routes: Record<string, ReactElement> = {'/':<LandingPage/>, '/explore-jobs':<ExploreJobsPage/>, '/client':<RoleDashboard role="client"/>, '/client/post-job':<ClientPage page="post"/>, '/client/talent':<ClientPage page="talent"/>, '/client/jobs':<ClientPage page="jobs"/>, '/client/messages':<ClientPage page="messages"/>, '/client/settings':<ClientPage page="settings"/>, '/worker':<RoleDashboard role="worker"/>, '/worker/profile':<WorkerPage page="profile"/>, '/worker/portfolio':<WorkerPage page="portfolio"/>, '/worker/jobs':<WorkerPage page="jobs"/>, '/worker/messages':<WorkerPage page="messages"/>, '/worker/settings':<WorkerPage page="settings"/>, '/admin':<AdminSetupPage/>, '/admin/dashboard':<AdminDashboard/>, '/about':<AboutPage/>, '/login':<AuthPage initialMode="login"/>, '/signup':<AuthPage initialMode="signup"/>}
+export default function App(){ const path=window.location.pathname; const session=auth.get(); if(path.startsWith('/client')&&(!session||session.user.role!=='client')){window.location.replace('/login');return null} if(path.startsWith('/worker')&&(!session||session.user.role!=='worker')){window.location.replace('/login');return null} if(path==='/admin/dashboard'&&(!session||session.user.role!=='admin')){window.location.replace('/login');return null} return routes[path] ?? <LandingPage/> }

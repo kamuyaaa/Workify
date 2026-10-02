@@ -1,4 +1,4 @@
-export type AuthUser = { id: string; name: string; email: string; role: 'worker' | 'client'; persona?: string | null }
+export type AuthUser = { id: string; name: string; email: string; role: 'worker' | 'client' | 'admin'; persona?: string | null }
 type AuthResponse = { token: string; user: AuthUser }
 const sessionKey = 'workify-session'
 
