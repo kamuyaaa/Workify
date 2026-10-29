@@ -11,6 +11,8 @@ const prisma = new PrismaClient()
 const port = process.env.API_PORT || 3001
 const jwtSecret = process.env.JWT_SECRET
 const adminSetupSecret = process.env.ADMIN_SETUP_SECRET
+const geminiApiKey = process.env.GEMINI_API_KEY
+const geminiModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite'
 
 if (!jwtSecret) throw new Error('JWT_SECRET is required. Add it to .env before starting the API.')
 if (!adminSetupSecret) throw new Error('ADMIN_SETUP_SECRET is required. Add it to .env before starting the API.')
@@ -27,8 +29,38 @@ const secretsMatch = (submitted, expected) => {
   return submittedBuffer.length === expectedBuffer.length && crypto.timingSafeEqual(submittedBuffer, expectedBuffer)
 }
 
+const skillLibrary = ['Graphic Design', 'Brand Identity', 'Canva', 'Figma', 'UI/UX Design', 'Web Development', 'HTML & CSS', 'JavaScript', 'React', 'WordPress', 'Software Support', 'Content Writing', 'Copywriting', 'Social Media', 'SEO', 'Digital Marketing', 'Photography', 'Videography', 'Video Editing', 'Data Entry', 'Virtual Assistance', 'Customer Support', 'Research', 'Bookkeeping', 'Plumbing', 'Electrical Wiring', 'Appliance Repair', 'Painting', 'Welding', 'Cleaning', 'Catering', 'Baking', 'Farming', 'Tutoring', 'Mathematics', 'Science', 'Transport & Delivery', 'Tailoring', 'Hair & Beauty']
+const normaliseSkills = (skills) => Array.isArray(skills) ? [...new Set(skills.filter(item => typeof item === 'string').map(item => item.trim()).filter(Boolean).slice(0, 12).map(item => item.slice(0, 40)))] : []
+const todayUtc = () => new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`)
+
+const fallbackChallenge = (skills) => {
+  const focus = skills.length ? skills.slice(0, 3) : ['a practical skill you want to develop']
+  const primary = focus[0]
+  return { title: `Create a mini ${primary} case study`, description: `Make a small, realistic piece of work that demonstrates ${primary}. Use a fictional Kenyan small business, community group, or service provider as the brief so your work is safe to publish as a Workify Challenge.`, objectives: [`Apply one practical ${primary} technique`, 'Explain the problem and your approach clearly', 'Produce evidence you can add to your portfolio'], deliverables: ['One finished work sample or clear set of screenshots', 'A short project description: brief, approach, and outcome', 'A link or image ready to publish in your Workify portfolio'], skillFocus: focus, estimatedMinutes: 60, source: 'fallback' }
+}
+
+const cleanChallenge = (candidate, skills, source) => {
+  const fallback = fallbackChallenge(skills)
+  const list = (value, fallbackValue, limit) => Array.isArray(value) ? value.filter(item => typeof item === 'string').map(item => item.trim()).filter(Boolean).slice(0, limit) : fallbackValue
+  return { title: typeof candidate?.title === 'string' && candidate.title.trim().length >= 6 ? candidate.title.trim().slice(0, 120) : fallback.title, description: typeof candidate?.description === 'string' && candidate.description.trim().length >= 30 ? candidate.description.trim().slice(0, 1200) : fallback.description, objectives: list(candidate?.objectives, fallback.objectives, 4), deliverables: list(candidate?.deliverables, fallback.deliverables, 4), skillFocus: list(candidate?.skillFocus, fallback.skillFocus, 3), estimatedMinutes: Number.isInteger(candidate?.estimatedMinutes) && candidate.estimatedMinutes >= 20 && candidate.estimatedMinutes <= 180 ? candidate.estimatedMinutes : fallback.estimatedMinutes, source }
+}
+
+const generateChallenge = async (skills) => {
+  if (!geminiApiKey) return fallbackChallenge(skills)
+  const prompt = `Create one small, ethical, portfolio-building challenge for a Kenyan young worker. Their skills are: ${skills.length ? skills.join(', ') : 'not yet provided'}. The task must be achievable alone in 20 to 180 minutes, use no real client data, and create an honest portfolio artefact. Return only valid JSON with title, description, objectives (array of 3 strings), deliverables (array of 3 strings), skillFocus (array), and estimatedMinutes.`
+  try {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${geminiApiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.7, maxOutputTokens: 700 } }) })
+    if (!response.ok) throw new Error(`Gemini returned ${response.status}`)
+    const body = await response.json()
+    return cleanChallenge(JSON.parse(body?.candidates?.[0]?.content?.parts?.[0]?.text), skills, 'gemini')
+  } catch (error) {
+    console.warn('Daily challenge AI generation failed; using local fallback.', error.message)
+    return fallbackChallenge(skills)
+  }
+}
+
 app.post('/api/auth/register', async (req, res) => {
-  const { name, email, password, persona } = req.body ?? {}
+  const { name, email, password, persona, skills } = req.body ?? {}
   const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
   const normalizedName = typeof name === 'string' ? name.trim() : ''
   const allowedPersonas = ['student', 'graduate', 'trainee', 'client']
@@ -36,11 +68,13 @@ app.post('/api/auth/register', async (req, res) => {
   if (!emailPattern.test(normalizedEmail) || normalizedEmail.length > 254) return res.status(400).json({ message: 'Enter a valid email address.' })
   if (typeof password !== 'string' || password.length < 8 || password.length > 128) return res.status(400).json({ message: 'Password must be 8 to 128 characters.' })
   if (!allowedPersonas.includes(persona)) return res.status(400).json({ message: 'Choose an account type to continue.' })
+  const selectedSkills = normaliseSkills(skills)
+  if (persona !== 'client' && selectedSkills.length === 0) return res.status(400).json({ message: 'Choose at least one skill so Workify can personalise your portfolio challenges.' })
   const exists = await prisma.user.findUnique({ where: { email: normalizedEmail } })
   if (exists) return res.status(409).json({ message: 'An account already exists for this email.' })
   const role = persona === 'client' ? UserRole.CLIENT : UserRole.WORKER
   const passwordHash = await bcrypt.hash(password, 12)
-  const user = await prisma.user.create({ data: { name: normalizedName, email: normalizedEmail, passwordHash, role, persona } })
+  const user = await prisma.user.create({ data: { name: normalizedName, email: normalizedEmail, passwordHash, role, persona, ...(role === UserRole.WORKER ? { workerProfile: { create: { skills: selectedSkills } } } : {}) } })
   return res.status(201).json({ token: createToken(user), user: safeUser(user) })
 })
 
@@ -206,7 +240,7 @@ app.patch('/api/worker/profile', requireWorker, async (req, res) => {
   for (const [key, value, limit] of [['headline', headline, 100], ['location', location, 100], ['bio', bio, 1200]]) {
     if (typeof value === 'string') updateProfile[key] = value.trim().slice(0, limit) || null
   }
-  if (Array.isArray(skills)) updateProfile.skills = skills.filter(item => typeof item === 'string').map(item => item.trim()).filter(Boolean).slice(0, 12).map(item => item.slice(0, 40))
+  if (Array.isArray(skills)) updateProfile.skills = normaliseSkills(skills)
   if (typeof available === 'boolean') updateProfile.available = available
   if (availabilityHours !== undefined) {
     const hours = Number(availabilityHours)
@@ -218,6 +252,27 @@ app.patch('/api/worker/profile', requireWorker, async (req, res) => {
     prisma.workerProfile.upsert({ where: { userId: req.user.id }, update: updateProfile, create: { userId: req.user.id, ...updateProfile } }),
   ])
   return res.json({ user: safeUser(user), profile })
+})
+
+app.get('/api/worker/skills', requireWorker, (_req, res) => res.json({ skills: skillLibrary }))
+
+app.get('/api/worker/daily-challenge', requireWorker, async (req, res) => {
+  const challengeDate = todayUtc()
+  const existing = await prisma.dailyChallenge.findUnique({ where: { userId_challengeDate: { userId: req.user.id, challengeDate } } })
+  if (existing) return res.json({ challenge: existing })
+  const profile = await prisma.workerProfile.findUnique({ where: { userId: req.user.id }, select: { skills: true } })
+  const challenge = await generateChallenge(profile?.skills ?? [])
+  const created = await prisma.dailyChallenge.create({ data: { userId: req.user.id, challengeDate, ...challenge } })
+  return res.status(201).json({ challenge: created })
+})
+
+app.patch('/api/worker/daily-challenge/:challengeId', requireWorker, async (req, res) => {
+  const status = req.body?.status
+  if (!['ACTIVE', 'COMPLETED', 'SKIPPED'].includes(status)) return res.status(400).json({ message: 'Choose a valid challenge status.' })
+  const challenge = await prisma.dailyChallenge.findFirst({ where: { id: req.params.challengeId, userId: req.user.id } })
+  if (!challenge) return res.status(404).json({ message: 'Daily challenge not found.' })
+  const updated = await prisma.dailyChallenge.update({ where: { id: challenge.id }, data: { status } })
+  return res.json({ challenge: updated })
 })
 
 app.post('/api/jobs/:jobId/applications', requireWorker, async (req, res) => {

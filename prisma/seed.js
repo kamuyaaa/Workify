@@ -141,13 +141,12 @@ async function seed() {
   const workers = await prisma.user.findMany({ where: { role: UserRole.WORKER }, orderBy: { email: 'asc' } })
   const profileHeadlines = ['Graphic Designer', 'Plumbing Assistant', 'Digital Marketing Trainee', 'Photography Creative', 'Electrical Technician', 'Virtual Assistant', 'Video Editor', 'Maths Tutor']
   const profileLocations = ['Nairobi, Kenya', 'Kisumu, Kenya', 'Nakuru, Kenya', 'Mombasa, Kenya', 'Eldoret, Kenya']
-  const skillSets = [['Graphic Design', 'Brand Identity', 'Figma'], ['Plumbing', 'Pipe Repair', 'Maintenance'], ['Social Media', 'Content Writing', 'Canva'], ['Photography', 'Photo Editing', 'Videography'], ['Electrical Wiring', 'Lighting', 'Safety Checks'], ['Data Entry', 'Research', 'Customer Support'], ['Video Editing', 'CapCut', 'Storytelling'], ['Tutoring', 'Mathematics', 'Science']]
   for (const [index, worker] of workers.entries()) {
     const headline = profileHeadlines[index % profileHeadlines.length]
     await prisma.workerProfile.upsert({
       where: { userId: worker.id },
-      update: {},
-      create: { userId: worker.id, headline, location: profileLocations[index % profileLocations.length], bio: `${worker.name} is building practical experience through Workify opportunities and portfolio work.`, skills: skillSets[index % skillSets.length], available: true, availabilityHours: 20 },
+      update: { skills: [] },
+      create: { userId: worker.id, headline, location: profileLocations[index % profileLocations.length], bio: `${worker.name} is building practical experience through Workify opportunities and portfolio work.`, skills: [], available: true, availabilityHours: 20 },
     })
   }
   const openJobs = await prisma.job.findMany({ where: { status: 'OPEN' }, include: { client: true }, orderBy: { title: 'asc' }, take: 18 })
@@ -171,7 +170,7 @@ async function seed() {
   }
   console.log(`Seeded ${people.length} Workify demonstration users.`)
   console.log(`Seeded ${jobSeeds.length} client-owned demonstration jobs and ${openJobs.length} application conversations.`)
-  console.log('Demo password for every seeded account: WorkifyDemo2026!')
+  console.log('Demo password for every seeded account: Workify2026!')
 }
 
 seed().catch((error) => { console.error(error); process.exitCode = 1 }).finally(() => prisma.$disconnect())

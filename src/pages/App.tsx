@@ -41,6 +41,7 @@ import "../styles/member-home.css";
 import "../styles/auth-image-polish.css";
 import "../styles/admin-layout.css";
 import "../styles/signed-in-header-fix.css";
+import "../styles/daily-challenge.css";
 
 const routes: Record<string, ReactElement> = {
   "/": <LandingPage />,
