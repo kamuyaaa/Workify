@@ -258,8 +258,27 @@ app.get('/api/worker/profile', requireWorker, async (req, res) => {
   return res.json({ user: safeUser(req.user), profile })
 })
 
+app.post('/api/worker/profile/image', requireWorker, async (req, res) => {
+  const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl : ''
+  const match = dataUrl.match(/^data:(image\/(png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/)
+  if (!match) return res.status(400).json({ message: 'Choose a PNG, JPEG, or WebP image.' })
+  const image = Buffer.from(match[3], 'base64')
+  if (!image.length || image.length > 4 * 1024 * 1024) return res.status(400).json({ message: 'Choose an image smaller than 4 MB.' })
+  const extension = match[2] === 'jpeg' ? 'jpg' : match[2]
+  await mkdir(uploadDirectory, { recursive: true })
+  const filename = `${req.user.id}-profile-${crypto.randomUUID()}.${extension}`
+  await writeFile(path.join(uploadDirectory, filename), image)
+  const imageUrl = `${apiPublicOrigin}/uploads/${filename}`
+  const profile = await prisma.workerProfile.upsert({
+    where: { userId: req.user.id },
+    update: { imageUrl },
+    create: { userId: req.user.id, imageUrl },
+  })
+  return res.status(201).json({ imageUrl: profile.imageUrl })
+})
+
 app.patch('/api/worker/profile', requireWorker, async (req, res) => {
-  const { name, headline, location, bio, skills, available, availabilityHours } = req.body ?? {}
+  const { name, headline, location, bio, skills, available, availabilityHours, profileVisible, messageAlerts, applicationAlerts, payoutMethod, payoutPhone } = req.body ?? {}
   const updateUser = {}
   const updateProfile = {}
   if (typeof name === 'string') {
@@ -272,6 +291,19 @@ app.patch('/api/worker/profile', requireWorker, async (req, res) => {
   }
   if (Array.isArray(skills)) updateProfile.skills = normaliseSkills(skills)
   if (typeof available === 'boolean') updateProfile.available = available
+  if (typeof profileVisible === 'boolean') updateProfile.profileVisible = profileVisible
+  if (typeof messageAlerts === 'boolean') updateProfile.messageAlerts = messageAlerts
+  if (typeof applicationAlerts === 'boolean') updateProfile.applicationAlerts = applicationAlerts
+  if (typeof payoutMethod === 'string') {
+    const method = payoutMethod.trim()
+    if (method && !['M-Pesa', 'Bank transfer'].includes(method)) return res.status(400).json({ message: 'Choose a valid payout method.' })
+    updateProfile.payoutMethod = method || null
+  }
+  if (typeof payoutPhone === 'string') {
+    const phone = payoutPhone.trim()
+    if (phone && !/^\+?[0-9]{9,15}$/.test(phone.replace(/[\s-]/g, ''))) return res.status(400).json({ message: 'Enter a valid payout phone number.' })
+    updateProfile.payoutPhone = phone || null
+  }
   if (availabilityHours !== undefined) {
     const hours = Number(availabilityHours)
     if (!Number.isInteger(hours) || hours < 1 || hours > 80) return res.status(400).json({ message: 'Availability must be between 1 and 80 hours per week.' })
@@ -306,6 +338,10 @@ app.patch('/api/worker/daily-challenge/:challengeId', requireWorker, async (req,
   if (!['ACTIVE', 'COMPLETED', 'SKIPPED'].includes(status)) return res.status(400).json({ message: 'Choose a valid challenge status.' })
   const challenge = await prisma.dailyChallenge.findFirst({ where: { id: req.params.challengeId, userId: req.user.id } })
   if (!challenge) return res.status(404).json({ message: 'Daily challenge not found.' })
+  if (status === 'COMPLETED') {
+    const evidence = await prisma.portfolioItem.findUnique({ where: { challengeId: challenge.id } })
+    if (!evidence) return res.status(400).json({ message: 'Add portfolio evidence for this challenge before marking it complete.' })
+  }
   const updated = await prisma.dailyChallenge.update({ where: { id: challenge.id }, data: { status } })
   return res.json({ challenge: updated })
 })
@@ -336,11 +372,14 @@ app.post('/api/worker/portfolio', requireWorker, async (req, res) => {
   if (normalizedDescription.length < 20 || normalizedDescription.length > 1500) return res.status(400).json({ message: 'Describe the evidence in 20 to 1,500 characters.' })
   let challenge = null
   if (challengeId) {
-    challenge = await prisma.dailyChallenge.findFirst({ where: { id: challengeId, userId: req.user.id, status: 'COMPLETED' } })
-    if (!challenge) return res.status(400).json({ message: 'Only your completed daily challenges can be added as portfolio evidence.' })
+    challenge = await prisma.dailyChallenge.findFirst({ where: { id: challengeId, userId: req.user.id, status: { in: ['ACTIVE', 'COMPLETED'] } } })
+    if (!challenge) return res.status(400).json({ message: 'This challenge is not available for portfolio evidence.' })
   }
   const item = await prisma.portfolioItem.create({ data: { title: normalizedTitle, description: normalizedDescription, category: typeof category === 'string' ? category.trim().slice(0, 80) || null : null, imageUrl: typeof imageUrl === 'string' ? imageUrl.trim().slice(0, 1000) || null : null, linkUrl: typeof linkUrl === 'string' ? linkUrl.trim().slice(0, 1000) || null : null, skills: normaliseSkills(skills), challengeId: challenge?.id ?? null, published: true, ownerId: req.user.id }, include: { challenge: { select: { title: true } } } })
-  return res.status(201).json({ item })
+  const completedChallenge = challenge?.status === 'ACTIVE'
+    ? await prisma.dailyChallenge.update({ where: { id: challenge.id }, data: { status: 'COMPLETED' } })
+    : challenge
+  return res.status(201).json({ item, challenge: completedChallenge })
 })
 
 app.post('/api/jobs/:jobId/applications', requireWorker, async (req, res) => {
@@ -389,7 +428,12 @@ app.post('/api/conversations/:conversationId/messages', requireMember, async (re
   await prisma.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } })
   const recipientId = conversation.clientId === req.user.id ? conversation.workerId : conversation.clientId
   const senderName = conversation.clientId === req.user.id ? conversation.client.name : conversation.worker.name
-  await prisma.notification.create({ data: { userId: recipientId, title: 'New message', body: `${senderName}: ${body.slice(0, 120)}` } })
+  const recipientProfile = recipientId === conversation.workerId
+    ? await prisma.workerProfile.findUnique({ where: { userId: recipientId }, select: { messageAlerts: true } })
+    : null
+  if (recipientProfile?.messageAlerts !== false) {
+    await prisma.notification.create({ data: { userId: recipientId, title: 'New message', body: `${senderName}: ${body.slice(0, 120)}` } })
+  }
   return res.status(201).json({ message })
 })
 

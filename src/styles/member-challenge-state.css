@@ -1,0 +1,20 @@
+.member-hero-complete {
+  background: linear-gradient(115deg, #e5fbf5, #e9edff);
+}
+
+.member-challenge-complete {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 15px;
+  border-radius: 24px;
+  background: #e6f8f1;
+  color: #087d60;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.member-challenge-skipped {
+  background: #f4f0ff;
+  color: #6439cf;
+}

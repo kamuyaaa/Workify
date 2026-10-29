@@ -1,0 +1,42 @@
+.worker-settings-live {
+  display: grid;
+  grid-template-columns: 235px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.worker-settings-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid #e2e9f8;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 22px #3f59890b;
+}
+
+.worker-settings-menu > b { padding: 6px 9px 11px; color: #172f68; font-size: 15px; }
+.worker-settings-menu button { display: flex; align-items: center; gap: 9px; border: 0; border-radius: 9px; padding: 11px 10px; background: transparent; color: #59698d; font: 600 13px inherit; text-align: left; cursor: pointer; }
+.worker-settings-menu button:hover { background: #f7f4ff; color: #6338d0; }
+.worker-settings-menu button.chosen { background: #eee8ff; color: #6138cf; font-weight: 800; }
+.worker-settings-panel { max-width: 720px; padding: 30px; }
+.worker-settings-panel h2 { margin: 9px 0 6px; color: #132d68; font-size: 25px; }
+.worker-settings-panel > p { max-width: 560px; margin: 0 0 25px; color: #5d6e94; font-size: 14px; line-height: 1.5; }
+.worker-settings-panel > label { display: block; margin: 16px 0; color: #334875; font-size: 13px; font-weight: 800; }
+.worker-settings-panel input:not([type='checkbox']), .worker-settings-panel textarea, .worker-settings-panel select { box-sizing: border-box; display: block; width: 100%; margin-top: 7px; border: 1px solid #dbe4f5; border-radius: 9px; padding: 10px 11px; background: #fff; color: #263866; font: 14px inherit; }
+.worker-settings-panel input:disabled { background: #f6f8fc; color: #7080a1; cursor: not-allowed; }
+.worker-settings-panel textarea { min-height: 105px; resize: vertical; }
+.worker-settings-panel label > small { display: block; margin-top: 6px; color: #7482a2; font-size: 11px; font-weight: 500; }
+.setting-switch { display: flex !important; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 0; border-bottom: 1px solid #edf0f7; cursor: pointer; }
+.setting-switch span { display: block; }
+.setting-switch b, .setting-switch small { display: block; }
+.setting-switch small { margin-top: 5px; color: #667698; font-size: 12px; font-weight: 500; line-height: 1.4; }
+.setting-switch input { width: 42px; height: 23px; appearance: none; border-radius: 20px; background: #d9dfec; cursor: pointer; position: relative; flex: none; transition: background .2s ease; }
+.setting-switch input:after { content: ''; position: absolute; top: 3px; left: 3px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0002; transition: transform .2s ease; }
+.setting-switch input:checked { background: #6539d6; }.setting-switch input:checked:after { transform: translateX(19px); }
+.settings-status-card { display: flex; align-items: flex-start; gap: 10px; margin-top: 19px; padding: 14px; border-radius: 11px; background: #f2f8ff; color: #315286; }
+.settings-status-card svg { color: #0b9d80; flex: none; }.settings-status-card b, .settings-status-card small { display: block; }.settings-status-card b { font-size: 13px; }.settings-status-card small { margin-top: 4px; color: #667797; font-size: 11px; line-height: 1.4; }
+.worker-settings-save { display: inline-flex; margin-top: 27px; border: 0; cursor: pointer; }.settings-success { display: flex; align-items: center; gap: 7px; margin: 18px 0 0; color: #078365; font-size: 13px; font-weight: 700; }
+@media (max-width: 900px) { .worker-settings-live { grid-template-columns: 1fr; }.worker-settings-menu { flex-direction: row; flex-wrap: wrap; }.worker-settings-menu > b { width: 100%; }.worker-settings-panel { max-width: none; } }
+@media (max-width: 600px) { .worker-settings-panel { padding: 22px; }.worker-settings-menu button { font-size: 12px; }.setting-switch { gap: 12px; } }

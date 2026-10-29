@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Edit3, Save } from "lucide-react";
+import { Camera, CheckCircle2, Edit3, Save } from "lucide-react";
 import { auth } from "../lib/auth";
 import { WorkerSkillPicker } from "./WorkerSkillPicker";
 
 type Profile = {
+  imageUrl?: string | null;
   headline?: string | null;
   location?: string | null;
   bio?: string | null;
@@ -68,6 +69,24 @@ export function WorkerProfile() {
       })
       .catch((reason) => setError(reason.message));
   }, []);
+  const beginEditing = () => {
+    if (!user || !profile || saving) return;
+    setError("");
+    setForm({
+      name: user.name,
+      headline: profile.headline ?? "",
+      location: profile.location ?? "",
+      bio: profile.bio ?? "",
+      skills: profile.skills.join(", "),
+      available: profile.available,
+      availabilityHours: String(profile.availabilityHours),
+    });
+    setEditing(true);
+  };
+  const cancelEditing = () => {
+    setError("");
+    setEditing(false);
+  };
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     setSaving(true);
@@ -95,6 +114,34 @@ export function WorkerProfile() {
       setSaving(false);
     }
   };
+  const uploadProfileImage = (file: File | undefined) => {
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setError("Choose a PNG, JPEG, or WebP image.");
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setError("Choose an image smaller than 4 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async () => {
+      setSaving(true);
+      setError("");
+      try {
+        const body = await request("/api/worker/profile/image", {
+          method: "POST",
+          body: JSON.stringify({ dataUrl: reader.result }),
+        });
+        setProfile((current) => current ? { ...current, imageUrl: body.imageUrl } : current);
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : "Unable to upload profile picture.");
+      } finally {
+        setSaving(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
   if (error && !profile) return <p className="auth-error">{error}</p>;
   if (!user || !profile)
     return <p className="admin-users-loading">Loading your profile…</p>;
@@ -108,7 +155,19 @@ export function WorkerProfile() {
     <form className="profile-layout live-profile" onSubmit={save}>
       <div className="profile-main">
         <section className="worker-surface identity">
-          <div className="profile-photo">{initials}</div>
+          <div className="profile-photo profile-photo-live">
+            {profile.imageUrl ? <img src={profile.imageUrl} alt={`${user.name}'s profile`} /> : initials}
+            {editing && (
+              <label className="profile-photo-upload" title="Choose profile picture">
+                <Camera size={14} />
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(event) => uploadProfileImage(event.target.files?.[0])}
+                />
+              </label>
+            )}
+          </div>
           <div>
             <h2>
               {editing ? (
@@ -151,7 +210,8 @@ export function WorkerProfile() {
             className="edit-button"
             type={editing ? "submit" : "button"}
             disabled={saving}
-            onClick={editing ? undefined : () => setEditing(true)}
+            onPointerDown={editing ? undefined : beginEditing}
+            onClick={editing ? undefined : beginEditing}
           >
             {editing ? (
               <>
@@ -167,7 +227,7 @@ export function WorkerProfile() {
         <section className="worker-surface profile-section">
           <div className="section-title">
             <h2>About me</h2>
-            <button type="button" onClick={() => setEditing(true)}>
+            <button type="button" onClick={beginEditing}>
               <Edit3 size={14} /> Edit
             </button>
           </div>
@@ -189,7 +249,7 @@ export function WorkerProfile() {
         <section className="worker-surface profile-section">
           <div className="section-title">
             <h2>Skills & expertise</h2>
-            <button type="button" onClick={() => setEditing(true)}>
+            <button type="button" onClick={beginEditing}>
               <Edit3 size={14} /> Edit
             </button>
           </div>
@@ -201,6 +261,9 @@ export function WorkerProfile() {
               />
               <button className="profile-skills-save" type="submit" disabled={saving}>
                 <Save size={15} /> {saving ? "Saving…" : "Save skills"}
+              </button>
+              <button className="profile-cancel-edit" type="button" onClick={cancelEditing}>
+                Cancel edit
               </button>
             </>
           ) : (
@@ -238,7 +301,7 @@ export function WorkerProfile() {
           <button
             className="profile-link-button"
             type="button"
-            onClick={() => setEditing(true)}
+            onClick={beginEditing}
           >
             Complete profile
           </button>
@@ -279,7 +342,7 @@ export function WorkerProfile() {
                   : "Currently unavailable"}
               </b>
               <p>Up to {profile.availabilityHours} hours per week</p>
-              <button type="button" onClick={() => setEditing(true)}>
+              <button type="button" onClick={beginEditing}>
                 Update availability
               </button>
             </>

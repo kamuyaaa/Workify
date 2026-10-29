@@ -1,0 +1,13 @@
+.profile-cancel-edit {
+  margin: 10px 0 0 8px;
+  border: 0;
+  background: transparent;
+  color: #667595;
+  font: 700 12px inherit;
+  cursor: pointer;
+}
+
+.profile-cancel-edit:hover {
+  color: #6139d4;
+  text-decoration: underline;
+}

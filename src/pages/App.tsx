@@ -17,7 +17,7 @@ import {
   AdminJobModerationPage,
   AdminReportsPage,
 } from "./AdminModerationPages";
-import { MemberHomePage } from "./MemberHomePage";
+import { MemberHomePageView as MemberHomePage } from "./MemberHomePageView";
 import { auth } from "../lib/auth";
 import type { ReactElement } from "react";
 import "../styles/landing.css";
@@ -46,6 +46,10 @@ import "../styles/skill-picker-save.css";
 import "../styles/worker-portfolio.css";
 import "../styles/portfolio-image-upload.css";
 import "../styles/job-pagination.css";
+import "../styles/profile-image-upload.css";
+import "../styles/member-challenge-state.css";
+import "../styles/profile-editor-controls.css";
+import "../styles/worker-settings-live.css";
 
 const routes: Record<string, ReactElement> = {
   "/": <LandingPage />,
