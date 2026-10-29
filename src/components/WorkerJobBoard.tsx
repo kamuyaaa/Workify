@@ -10,6 +10,7 @@ type Job = {
   arrangement: string;
   budget: number;
   description: string;
+  createdAt: string;
   client: { name: string };
   _count: { applications: number };
 };
@@ -43,6 +44,8 @@ export function WorkerJobBoard() {
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [applied, setApplied] = useState<string[]>([]);
+  const [sort, setSort] = useState("newest");
+  const [page, setPage] = useState(1);
   useEffect(() => {
     request("/api/jobs")
       .then((body) => setJobs(body.jobs))
@@ -65,7 +68,9 @@ export function WorkerJobBoard() {
     `${job.title} ${job.category} ${job.arrangement} ${job.description}`
       .toLowerCase()
       .includes(query.toLowerCase()),
-  );
+  ).sort((a, b) => sort === "alphabetical" ? a.title.localeCompare(b.title) : new Date(b.createdAt).valueOf() - new Date(a.createdAt).valueOf());
+  const totalPages = Math.max(1, Math.ceil(visible.length / 5));
+  const pagedJobs = visible.slice((page - 1) * 5, page * 5);
   return (
     <>
       <section className="worker-search">
@@ -100,7 +105,8 @@ export function WorkerJobBoard() {
             <b>Open opportunities</b>
             <span>{visible.length} match your search</span>
           </div>
-          {visible.map((job) => (
+          <div className="job-list-controls"><label>Sort by <select value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}><option value="newest">Most recent</option><option value="alphabetical">Alphabetical A–Z</option></select></label></div>
+          {pagedJobs.map((job) => (
             <article key={job.id}>
               <span className="work-icon">
                 <BriefcaseBusiness size={20} />
@@ -131,6 +137,7 @@ export function WorkerJobBoard() {
               </div>
             </article>
           ))}
+          {visible.length > 5 && <div className="job-pagination"><button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page} of {totalPages}</span><button type="button" disabled={page === totalPages} onClick={() => setPage(page + 1)}>Next</button></div>}
         </div>
       </section>
     </>

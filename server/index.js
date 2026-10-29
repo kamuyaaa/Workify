@@ -3,7 +3,9 @@ import bcrypt from 'bcryptjs'
 import cors from 'cors'
 import crypto from 'crypto'
 import express from 'express'
+import { mkdir, writeFile } from 'fs/promises'
 import jwt from 'jsonwebtoken'
+import path from 'path'
 import { PrismaClient, UserRole } from '@prisma/client'
 
 const app = express()
@@ -13,12 +15,15 @@ const jwtSecret = process.env.JWT_SECRET
 const adminSetupSecret = process.env.ADMIN_SETUP_SECRET
 const geminiApiKey = process.env.GEMINI_API_KEY
 const geminiModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite'
+const uploadDirectory = path.join(process.cwd(), 'uploads')
+const apiPublicOrigin = process.env.API_PUBLIC_ORIGIN || `http://localhost:${port}`
 
 if (!jwtSecret) throw new Error('JWT_SECRET is required. Add it to .env before starting the API.')
 if (!adminSetupSecret) throw new Error('ADMIN_SETUP_SECRET is required. Add it to .env before starting the API.')
 
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }))
-app.use(express.json())
+app.use(express.json({ limit: '6mb' }))
+app.use('/uploads', express.static(uploadDirectory))
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const safeUser = ({ id, name, email, role, persona }) => ({ id, name, email, role: role.toLowerCase(), persona })
@@ -202,6 +207,17 @@ const requireMember = async (req, res, next) => {
   } catch { return res.status(401).json({ message: 'Your session has expired. Please log in again.' }) }
 }
 
+app.get('/api/notifications', requireMember, async (req, res) => {
+  const notifications = await prisma.notification.findMany({ where: { userId: req.user.id }, orderBy: { createdAt: 'desc' }, take: 30 })
+  return res.json({ notifications })
+})
+
+app.patch('/api/notifications/read', requireMember, async (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter(id => typeof id === 'string') : null
+  await prisma.notification.updateMany({ where: { userId: req.user.id, readAt: null, ...(ids ? { id: { in: ids } } : {}) }, data: { readAt: new Date() } })
+  return res.json({ ok: true })
+})
+
 app.post('/api/jobs', requireClient, async (req, res) => {
   const { title, description, category, arrangement, budget, deadline } = req.body ?? {}
   const normalizedTitle = typeof title === 'string' ? title.trim() : ''
@@ -299,6 +315,19 @@ app.get('/api/worker/portfolio', requireWorker, async (req, res) => {
   return res.json({ items })
 })
 
+app.post('/api/worker/portfolio/image', requireWorker, async (req, res) => {
+  const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl : ''
+  const match = dataUrl.match(/^data:(image\/(png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/)
+  if (!match) return res.status(400).json({ message: 'Choose a PNG, JPEG, or WebP image.' })
+  const image = Buffer.from(match[3], 'base64')
+  if (!image.length || image.length > 4 * 1024 * 1024) return res.status(400).json({ message: 'Choose an image smaller than 4 MB.' })
+  const extension = match[2] === 'jpeg' ? 'jpg' : match[2]
+  await mkdir(uploadDirectory, { recursive: true })
+  const filename = `${req.user.id}-${crypto.randomUUID()}.${extension}`
+  await writeFile(path.join(uploadDirectory, filename), image)
+  return res.status(201).json({ imageUrl: `${apiPublicOrigin}/uploads/${filename}` })
+})
+
 app.post('/api/worker/portfolio', requireWorker, async (req, res) => {
   const { title, description, category, imageUrl, linkUrl, skills, challengeId } = req.body ?? {}
   const normalizedTitle = typeof title === 'string' ? title.trim() : ''
@@ -317,11 +346,12 @@ app.post('/api/worker/portfolio', requireWorker, async (req, res) => {
 app.post('/api/jobs/:jobId/applications', requireWorker, async (req, res) => {
   const job = await prisma.job.findUnique({ where: { id: req.params.jobId } })
   if (!job || job.status !== 'OPEN') return res.status(404).json({ message: 'This opportunity is no longer available.' })
-  const coverNote = typeof req.body?.coverNote === 'string' ? req.body.coverNote.trim().slice(0, 2000) : null
+  const coverNote = (typeof req.body?.coverNote === 'string' ? req.body.coverNote.trim().slice(0, 2000) : '') || `Hello, I am interested in ${job.title} and would be glad to discuss how I can help.`
   try {
     const application = await prisma.jobApplication.create({ data: { jobId: job.id, workerId: req.user.id, coverNote } })
     const conversation = await prisma.conversation.create({ data: { applicationId: application.id, clientId: job.clientId, workerId: req.user.id } })
     await prisma.message.create({ data: { conversationId: conversation.id, senderId: req.user.id, body: coverNote || `Hello, I am interested in “${job.title}” and would be glad to discuss how I can help.` } })
+    await prisma.notification.create({ data: { userId: job.clientId, title: 'New application received', body: `${req.user.name} applied for “${job.title}”.` } })
     return res.status(201).json({ application, conversationId: conversation.id })
   } catch (error) {
     if (error?.code === 'P2002') return res.status(409).json({ message: 'You have already applied for this job. Open Messages to continue the conversation.' })
@@ -357,6 +387,9 @@ app.post('/api/conversations/:conversationId/messages', requireMember, async (re
   if (!body || body.length > 2000) return res.status(400).json({ message: 'Write a message between 1 and 2,000 characters.' })
   const message = await prisma.message.create({ data: { conversationId: conversation.id, senderId: req.user.id, body } })
   await prisma.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } })
+  const recipientId = conversation.clientId === req.user.id ? conversation.workerId : conversation.clientId
+  const senderName = conversation.clientId === req.user.id ? conversation.client.name : conversation.worker.name
+  await prisma.notification.create({ data: { userId: recipientId, title: 'New message', body: `${senderName}: ${body.slice(0, 120)}` } })
   return res.status(201).json({ message })
 })
 

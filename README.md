@@ -1,179 +1,144 @@
 # Workify
 
-Workify is a skills-to-opportunity marketplace that helps young and early-career people turn their abilities into evidence, portfolio projects, paid work, and a professional reputation.
-
-It is designed for people who may have practical, creative, technical, digital, or vocational skills but do not yet have formal employment history, certificates, previous clients, or a strong professional network. Workify gives them a structured way to show what they can do and connect with meaningful opportunities.
-
-## The problem
-
-Traditional hiring often requires experience before someone can get their first opportunity. This creates a difficult cycle:
-
-`No experience → no opportunity → no work history → continued lack of experience`
-
-Workify is designed to break that cycle. Instead of treating a CV, certificates, or previous employment as the only proof of capability, it centres observable evidence: skills, personal projects, academic work, Workify challenges, client work, completed jobs, and reviews.
-
-## Product principle
+Workify is a Kenyan skills-to-opportunity marketplace for students, graduates, trainees, self-taught workers, and small businesses. It helps people turn practical skills into visible evidence, portfolios, conversations, and approved job opportunities.
 
 ```text
 Skills → Evidence → Portfolio → Opportunity → Experience → Reputation
 ```
 
-Workify does not only host a profile. It helps people build one.
+## What the system does
 
-## Who Workify serves
+### Workers
 
-### Workers and skill providers
+- Register as a student, graduate, or trainee/self-taught worker.
+- Select genuine skills from a searchable 39-skill library or add a custom skill.
+- Maintain a database-backed profile, availability, and skills list.
+- View approved jobs, apply, and open a private job-linked conversation with the client.
+- Receive one daily portfolio challenge based on one randomly selected saved skill.
+- Mark a challenge complete and publish evidence as a clearly labelled **Workify Challenge** portfolio item.
 
-- University and college students
-- Recent graduates
-- Trainees and self-taught learners
-- Digital freelancers and creatives
-- Technical and vocational workers
-- Early-career professionals looking for more opportunities
+### Clients
 
-Workers can offer skills in areas such as graphic design, web development, video editing, content writing, digital marketing, virtual assistance, photography, tutoring, plumbing, electrical work, carpentry, and other digital or local services.
+- Register as an employer/client.
+- Post jobs in KSh with a category, work arrangement, budget, and deadline.
+- See their own job posts and application counts.
+- Report a job where necessary.
 
-### Clients and businesses
+### Administrators
 
-- Startups
-- Small businesses
-- Individuals
-- Organizations with short-term, project-based, remote, or local work
+- View real database counts and users.
+- Approve pending jobs so they become visible to workers.
+- Close, reject, or reopen job posts.
+- Review reports from workers or clients; resolve, dismiss, or remove the related job.
 
-Clients can post a job or browse worker profiles based on skills, portfolio evidence, availability, reviews, and completed work.
+## AI daily challenges
 
-## Core journeys
+Daily challenges are built around one saved worker skill, never a generic profile label. A random skill is selected when the day’s challenge is created.
 
-### Worker journey
+Examples:
 
-1. Create an account and choose a pathway: student, graduate, trainee/self-taught, or worker.
-2. Build a skills-based professional profile.
-3. Add existing work or complete a guided Workify challenge to create evidence.
-4. Turn evidence into portfolio projects with clearly identified sources.
-5. Discover and apply for relevant opportunities.
-6. Complete real work, receive feedback, and build work history.
+- **Welding:** practise a clean T-joint weld and submit photographs/video plus a short process note.
+- **Web Development:** build a fictional car-sales landing page and submit desktop/mobile screenshots with a GitHub or deployed-site link.
+- **Photography:** create an edited product-photo set and include evidence of the editing process.
 
-### Client journey
+The server uses Gemini when `GEMINI_API_KEY` is configured. If no key is available or Gemini is unavailable, Workify uses safe, skill-specific local challenge templates so the workflow remains demonstrable.
 
-1. Create a client account and business profile.
-2. Post a role with its required skills, budget, deadline, and work arrangement.
-3. Browse talent or review applications.
-4. Inspect portfolios, evidence, availability, and reviews.
-5. Hire, manage the work, confirm completion, and leave a genuine review.
+AI-generated challenges are practice work. They are not professional certification, hiring decisions, or client work.
 
-## Evidence types
+## Technology
 
-Workify distinguishes the source of portfolio evidence so practice work is not presented as client work:
-
-- **Client Work** — work completed for a real client.
-- **Personal Project** — work created independently.
-- **Academic Project** — work created during education or training.
-- **Workify Challenge** — a practice project generated to help demonstrate a specific skill.
-
-## MVP scope
-
-The MVP is intended to support a full worker-to-client marketplace journey.
-
-- Authentication and role-aware onboarding
-- Worker and client profiles
-- Skills and services
-- Portfolio projects and evidence labels
-- AI-assisted personalised practice challenges
-- Job discovery and job posting
-- Applications, hiring, and active work
-- Completed-work history and client reviews
-- Notifications, reports, moderation, and administration foundations
-
-## Current interface
-
-The frontend currently includes:
-
-- Public Home, Explore Jobs, and About pages
-- Login, sign-up, and role-selection onboarding
-- Worker and Client dashboards with role-specific navigation
-- Worker profile, portfolio, jobs, messages, and settings screens
-- Client job posting, talent browsing, job management, messages, and settings screens
-- Interactive authenticated notification panel
-
-The current screens use representative data while the backend and database layers are developed.
-
-## Current technology stack
-
-The interface is currently built with the following technologies:
-
-| Technology | Use in Workify |
+| Area | Technology |
 | --- | --- |
-| React | Component-based pages, dashboards, and interactive UI state |
-| TypeScript | Safer frontend code and typed component contracts |
-| Vite | Local development server and optimized production builds |
-| CSS | Responsive Workify design system, layouts, colors, and page styles |
-| Lucide React | Consistent interface icons |
-| npm | Dependency and script management |
-| Git and GitHub | Version control and remote project collaboration |
+| Frontend | React, TypeScript, Vite |
+| Styling | CSS and responsive component/page styles |
+| Backend | Node.js, Express |
+| Database | PostgreSQL |
+| ORM | Prisma |
+| Authentication | bcrypt password hashing and JWT |
+| AI | Google Gemini API (optional) with local fallback templates |
+| Icons | Lucide React |
+| Development | npm, Git, GitHub |
 
-## Planned production technology
+## Database model
 
-| Area | Planned technology | Purpose |
-| --- | --- | --- |
-| Frontend | React + TypeScript | Responsive web interface and shared type safety |
-| Styling | CSS with reusable component styles | Consistent Workify design system |
-| Backend | Node.js + Express | REST API, business rules, and CRUD operations |
-| Database | PostgreSQL | Normalized relational data model (up to 3NF) |
-| ORM | Prisma | Database models, relations, and queries |
-| Authentication | Secure password hashing + JWT/session strategy | Account security and authorization |
-| AI | AI API | Personalised evidence-building challenges |
-| File storage | Cloud/object storage | Portfolio assets and work submissions |
-| Version control | Git + GitHub | Source-code collaboration and history |
+The PostgreSQL database currently includes:
 
-## Development sequence
+- `User` and `WorkerProfile`
+- `Job` and `JobApplication`
+- `Conversation` and `Message`
+- `PortfolioItem`
+- `DailyChallenge`
+- `Report` and `Notification`
 
-Workify is being developed incrementally to preserve the product journey rather than becoming a disconnected CRUD application.
+Important relationships:
 
-1. System design and responsive interface development
-2. Input handling, validation, and CRUD workflows
-3. Normalized database development
-4. Data integrity, authentication, authorization, and secure file handling
-5. Reports and administrative tools
-6. End-to-end testing of worker and client workflows
+- A job belongs to a client.
+- A worker application belongs to one job and creates one private client-worker conversation.
+- A daily challenge belongs to one worker and one calendar date.
+- A portfolio item can link to one completed daily challenge.
+- A report belongs to its reporter and can link to a job.
 
-## Getting started
+## Local setup
 
 ### Prerequisites
 
 - Node.js 20 or newer
+- PostgreSQL 15 or newer
 - npm
 
-### Run locally
+### 1. Install dependencies
 
 ```bash
 npm install
-npm run dev
 ```
 
-Open the local address shown by Vite, normally `http://localhost:5173`.
+### 2. Configure environment variables
 
-### Authentication database setup
+Copy `.env.example` to `.env` and set your own values:
 
-Authentication uses PostgreSQL and Prisma. This is the only database-backed feature currently implemented.
+```env
+DATABASE_URL="postgresql://YOUR_USER:YOUR_PASSWORD@localhost:5432/workify?schema=public"
+JWT_SECRET="a-long-private-random-value"
+ADMIN_SETUP_SECRET="a-separate-long-private-value"
+CLIENT_ORIGIN="http://localhost:5173"
+API_PORT=3001
 
-1. Create a local PostgreSQL database named `workify`.
-2. Copy `.env.example` to `.env`.
-3. Set `DATABASE_URL` to your PostgreSQL username, password, host, and database name.
-4. Replace `JWT_SECRET` with a long, private random value.
-5. Run the initial authentication migration:
+# Optional: enables Gemini-generated daily challenges
+GEMINI_API_KEY="your-google-ai-studio-key"
+GEMINI_MODEL="gemini-2.5-flash-lite"
+```
+
+Never commit `.env` or expose API keys, database passwords, or JWT secrets.
+
+### 3. Apply database migrations and seed demo data
 
 ```bash
+npx prisma migrate deploy
 npm run db:generate
-npm run db:migrate
+npm run db:seed
 ```
 
-6. Start the client and authentication API together:
+The seed creates 51 demonstration users, 60 varied client-owned jobs, and sample job conversations. Its demo password is:
+
+```text
+Workify2026!
+```
+
+Example accounts:
+
+```text
+Worker: agnes.nyambura@workify.demo
+Client: kevin.mwangi@workify.demo
+Admin:  admin.amina@workify.demo
+```
+
+### 4. Run the application
 
 ```bash
 npm run dev
 ```
 
-The sign-up process creates an account, hashes the password, records the selected role, and routes the user to the Worker or Client area. Login validates those credentials and restores the role-based session.
+Open `http://localhost:5173`.
 
 ### Production build
 
@@ -181,24 +146,46 @@ The sign-up process creates an account, hashes the password, records the selecte
 npm run build
 ```
 
-## Repository structure
+## Main routes
 
-```text
-src/
-  components/    Shared interface components
-  data/          Static mock data and future API adapters
-  pages/         Route-level pages and role dashboards
-  styles/        Shared, page-specific, and responsive styles
-```
+| Route | Purpose |
+| --- | --- |
+| `/` | Public landing page |
+| `/explore-jobs` | Public job exploration |
+| `/login`, `/signup` | Authentication and onboarding |
+| `/home` | Worker post-login home with daily challenge |
+| `/worker/profile` | Database-backed worker profile and skills |
+| `/worker/portfolio` | Portfolio evidence and completed challenge publishing |
+| `/worker/jobs` | Approved jobs and applications |
+| `/worker/messages` | Private job conversations |
+| `/client/post-job` | Client job submission for review |
+| `/client/jobs` | Client-owned job records |
+| `/admin/jobs` | Job moderation |
+| `/admin/reports` | Report review and moderation actions |
 
-## Guiding rules
+## API highlights
 
-- Lack of formal experience must not block a person from starting.
-- AI assists users in creating evidence; it does not certify professional competence or make hiring decisions.
-- Clients should be able to inspect underlying evidence instead of relying on a single artificial score.
-- Remote and local work should both be supported without exposing unnecessary private information.
-- Security, validation, authorization, and privacy are required before marketplace data is considered production-ready.
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/auth/register` | Create client/worker account and worker profile skills |
+| `POST /api/auth/login` | Authenticate and return a JWT session |
+| `GET/PATCH /api/worker/profile` | Read/update the logged-in worker profile |
+| `GET /api/worker/daily-challenge` | Create or return that worker’s daily focused challenge |
+| `PATCH /api/worker/daily-challenge/:challengeId` | Complete or skip a challenge |
+| `GET/POST /api/worker/portfolio` | Read portfolio evidence or publish a new item |
+| `POST /api/jobs` | Client posts a pending-review job |
+| `PATCH /api/admin/jobs/:jobId/status` | Admin moderates a job |
+| `POST /api/reports` | Worker/client reports a job |
+| `GET/PATCH /api/admin/reports` | Admin reviews reports and takes action |
 
-## Status
+## Current scope and safety notes
 
-Workify is in the interface-development stage. The next stages are connecting real authentication, validation, a relational database, secure storage, and marketplace workflows to the existing user experience.
+- Jobs are visible to workers only after administrator approval.
+- Private conversations are limited to the job’s client and worker.
+- Workify Challenges are visibly separated from real client work.
+- The system accepts evidence links; file upload/object storage is a future enhancement.
+- Production deployment should add stronger rate limiting, email verification, file scanning, audit logs, payment handling, and a secure secrets platform.
+
+## Repository
+
+[github.com/kamuyaaa/Workify](https://github.com/kamuyaaa/Workify)

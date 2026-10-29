@@ -63,6 +63,14 @@ export function JobMessages() {
       .then((body) => setMessages(body.conversation.messages))
       .catch((reason) => setError(reason.message));
   }, [selectedId]);
+  useEffect(() => {
+    if (!selectedId) return;
+    const refresh = () => request(`/api/conversations/${selectedId}`)
+      .then((body) => setMessages(body.conversation.messages))
+      .catch(() => undefined);
+    const timer = window.setInterval(refresh, 12000);
+    return () => window.clearInterval(timer);
+  }, [selectedId]);
   const send = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!selectedId || !message.trim()) return;
@@ -73,6 +81,7 @@ export function JobMessages() {
       });
       setMessages((current) => [...current, body.message]);
       setMessage("");
+      request("/api/conversations").then((data) => setConversations(data.conversations)).catch(() => undefined);
     } catch (reason) {
       setError(
         reason instanceof Error ? reason.message : "Unable to send message.",

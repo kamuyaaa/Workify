@@ -1,7 +1,7 @@
 import { LandingPage } from "./LandingPage";
 import { ExploreJobsPage } from "./ExploreJobsPage";
 import { AboutPage } from "./AboutPage";
-import { RoleDashboard } from "./RoleDashboardClean";
+import { RoleDashboardView as RoleDashboard } from "./RoleDashboardView";
 import { AuthPage } from "./AuthPage";
 import { ClientPage } from "./ClientPages";
 import { ClientJobsPage } from "./ClientJobsPage";
@@ -44,6 +44,8 @@ import "../styles/signed-in-header-fix.css";
 import "../styles/daily-challenge.css";
 import "../styles/skill-picker-save.css";
 import "../styles/worker-portfolio.css";
+import "../styles/portfolio-image-upload.css";
+import "../styles/job-pagination.css";
 
 const routes: Record<string, ReactElement> = {
   "/": <LandingPage />,
