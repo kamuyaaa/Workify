@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Edit3, Save } from "lucide-react";
 import { auth } from "../lib/auth";
+import { WorkerSkillPicker } from "./WorkerSkillPicker";
 
 type Profile = {
   headline?: string | null;
@@ -193,13 +194,15 @@ export function WorkerProfile() {
             </button>
           </div>
           {editing ? (
-            <input
-              value={form.skills}
-              onChange={(event) =>
-                setForm({ ...form, skills: event.target.value })
-              }
-              placeholder="e.g. Plumbing, Pipe repair, Maintenance"
-            />
+            <>
+              <WorkerSkillPicker
+                skills={form.skills.split(",").map((item) => item.trim()).filter(Boolean)}
+                onChange={(skills) => setForm({ ...form, skills: skills.join(", ") })}
+              />
+              <button className="profile-skills-save" type="submit" disabled={saving}>
+                <Save size={15} /> {saving ? "Saving…" : "Save skills"}
+              </button>
+            </>
           ) : (
             <div className="skill-tags">
               {profile.skills.length ? (

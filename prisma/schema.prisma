@@ -78,6 +78,7 @@ model DailyChallenge {
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
   user             User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  portfolioItem    PortfolioItem?
 
   @@unique([userId, challengeDate])
   @@index([userId, status])
@@ -170,9 +171,12 @@ model PortfolioItem {
   category    String?
   imageUrl    String?
   linkUrl     String?
+  skills      String[] @default([])
+  challengeId String?  @unique
   published   Boolean  @default(false)
   ownerId     String
   owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  challenge   DailyChallenge? @relation(fields: [challengeId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

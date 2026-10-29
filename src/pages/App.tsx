@@ -42,6 +42,8 @@ import "../styles/auth-image-polish.css";
 import "../styles/admin-layout.css";
 import "../styles/signed-in-header-fix.css";
 import "../styles/daily-challenge.css";
+import "../styles/skill-picker-save.css";
+import "../styles/worker-portfolio.css";
 
 const routes: Record<string, ReactElement> = {
   "/": <LandingPage />,

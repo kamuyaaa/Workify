@@ -1,0 +1,49 @@
+import { useEffect, useState } from 'react'
+import { CheckCircle2, FolderPlus, Link as LinkIcon, Plus, Sparkles } from 'lucide-react'
+import { auth } from '../lib/auth'
+import { WorkerSkillPicker } from './WorkerSkillPicker'
+
+type Challenge = { id: string; title: string; description: string; skillFocus: string[]; status: string }
+type Item = { id: string; title: string; description?: string | null; category?: string | null; imageUrl?: string | null; linkUrl?: string | null; skills: string[]; challenge?: { title: string } | null }
+
+async function request(path: string, options: RequestInit = {}) {
+  const session = auth.get()
+  const response = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.token ?? ''}`, ...options.headers } })
+  const raw = await response.text()
+  const body = raw ? JSON.parse(raw) : {}
+  if (!response.ok) throw new Error(body.message || 'Unable to load portfolio.')
+  return body
+}
+
+export function WorkerPortfolio() {
+  const [items, setItems] = useState<Item[]>([])
+  const [challenge, setChallenge] = useState<Challenge | null>(null)
+  const [profileSkills, setProfileSkills] = useState<string[]>([])
+  const [showForm, setShowForm] = useState(false)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState({ title: '', description: '', category: '', imageUrl: '', linkUrl: '', skills: [] as string[], useChallenge: false })
+
+  useEffect(() => {
+    Promise.all([request('/api/worker/portfolio'), request('/api/worker/daily-challenge'), request('/api/worker/profile')])
+      .then(([portfolio, daily, profile]) => { setItems(portfolio.items); setChallenge(daily.challenge); setProfileSkills(profile.profile.skills) })
+      .catch(reason => setError(reason.message))
+  }, [])
+
+  const openForm = (fromChallenge = false) => {
+    const selectedSkills = fromChallenge && challenge ? challenge.skillFocus : profileSkills
+    setForm({ title: fromChallenge && challenge ? challenge.title : '', description: fromChallenge && challenge ? challenge.description : '', category: fromChallenge ? 'Workify Challenge' : '', imageUrl: '', linkUrl: '', skills: selectedSkills, useChallenge: fromChallenge })
+    setShowForm(true)
+  }
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault(); setSaving(true); setError('')
+    try {
+      const body = await request('/api/worker/portfolio', { method: 'POST', body: JSON.stringify({ ...form, challengeId: form.useChallenge ? challenge?.id : null }) })
+      setItems(current => [body.item, ...current]); setShowForm(false)
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to save evidence.') }
+    finally { setSaving(false) }
+  }
+
+  return <><section className="portfolio-hero"><div><span className="eyebrow">Your evidence of ability</span><h2>Show people what you can do.</h2><p>Turn completed Workify Challenges and independent work into honest portfolio evidence.</p></div><button className="button" type="button" onClick={() => openForm()}><FolderPlus size={17} /> Add evidence</button></section>{challenge?.status === 'COMPLETED' && !items.some(item => item.challenge?.title === challenge.title) && <section className="challenge-evidence-prompt"><div><Sparkles size={20} /><span><b>Today’s challenge is complete</b><small>{challenge.title}</small></span></div><button type="button" onClick={() => openForm(true)}>Add challenge evidence <Plus size={15} /></button></section>}{error && <p className="auth-error">{error}</p>}{showForm && <section className="worker-surface portfolio-evidence-form"><div><span className="eyebrow plain">{form.useChallenge ? 'Completed Workify Challenge' : 'New portfolio evidence'}</span><h2>{form.useChallenge ? 'Capture what you completed' : 'Add a portfolio item'}</h2><p>Use only work you created yourself. Challenge evidence remains clearly labelled as practice work.</p></div><form onSubmit={save}><label>Project title<input required minLength={3} maxLength={120} value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label><label>What did you create and how did you approach it?<textarea required minLength={20} maxLength={1500} value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label><div className="portfolio-form-row"><label>Category<input value={form.category} onChange={event => setForm({ ...form, category: event.target.value })} placeholder="e.g. Graphic design" /></label><label>Project link (optional)<input type="url" value={form.linkUrl} onChange={event => setForm({ ...form, linkUrl: event.target.value })} placeholder="https://" /></label></div><label>Evidence image link (optional)<input type="url" value={form.imageUrl} onChange={event => setForm({ ...form, imageUrl: event.target.value })} placeholder="https://" /></label><label>Skills demonstrated<WorkerSkillPicker skills={form.skills} onChange={skills => setForm({ ...form, skills })} /></label><div className="portfolio-form-actions"><button type="button" onClick={() => setShowForm(false)}>Cancel</button><button className="button" disabled={saving || !form.skills.length} type="submit">{saving ? 'Saving…' : 'Publish evidence'} <CheckCircle2 size={16} /></button></div></form></section>}<section className="portfolio-grid live-portfolio-grid">{items.length === 0 ? <p className="portfolio-empty">No portfolio evidence yet. Complete a daily challenge or add a project you genuinely created.</p> : items.map(item => <article className="portfolio-card" key={item.id}>{item.imageUrl ? <img src={item.imageUrl} alt="" /> : <div className="portfolio-placeholder"><FolderPlus size={28} /></div>}<span>{item.challenge ? 'Workify Challenge' : 'Portfolio evidence'}</span><h3>{item.title}</h3><p>{item.description}</p><div className="portfolio-skill-tags">{item.skills.map(skill => <small key={skill}>{skill}</small>)}</div>{item.linkUrl && <a href={item.linkUrl} target="_blank" rel="noreferrer"><LinkIcon size={14} /> View project</a>}</article>)}</section></>
+}
