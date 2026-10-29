@@ -1,4 +1,8 @@
 /* Prevent shared landing-card colour utilities from making an unselected persona look active. */
 .persona>svg{background:transparent!important;padding:0!important;border-radius:0!important}
 .persona.chosen>svg{color:#6b3dde!important}
-.persona.violet,.persona.blue,.persona.mint,.persona.orange{background:#fff!important;color:#30416d!important}.persona.violet>svg,.persona.blue>svg,.persona.mint>svg,.persona.orange>svg{color:#6b3dde!important}.persona.chosen{background:#f7f4ff!important;color:#30416d!important}
+.persona.signup-student,.persona.signup-graduate,.persona.signup-trainee,.persona.signup-client{background:#fff!important;color:#30416d!important}.persona.signup-student>svg,.persona.signup-graduate>svg,.persona.signup-trainee>svg,.persona.signup-client>svg{color:#6b3dde!important}.persona.chosen{background:#f7f4ff!important;color:#30416d!important}
+
+/* The shared landing palette also targets generic .blue/.orange spans. Scope every
+   persona child so only an explicitly clicked card can look selected. */
+.auth-page .persona>span,.auth-page .persona>span>b,.auth-page .persona>span>small{background:transparent!important;color:inherit!important;padding:0!important;border-radius:0!important}.auth-page .persona:not(.chosen){border:1px solid #e1e6f6!important;background:#fff!important;box-shadow:none!important}.auth-page .persona.chosen{border:2px solid #6c3bde!important;background:#f7f4ff!important;box-shadow:0 8px 18px #6b3dde1a}

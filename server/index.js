@@ -81,4 +81,234 @@ app.get('/api/auth/me', async (req, res) => {
   } catch { return res.status(401).json({ message: 'Your session has expired. Please log in again.' }) }
 })
 
+const requireAdmin = async (req, res, next) => {
+  const token = req.headers.authorization?.replace('Bearer ', '')
+  if (!token) return res.status(401).json({ message: 'Authentication required.' })
+  try {
+    const payload = jwt.verify(token, jwtSecret)
+    const user = await prisma.user.findUnique({ where: { id: payload.sub } })
+    if (!user || user.role !== UserRole.ADMIN) return res.status(403).json({ message: 'Administrator access required.' })
+    req.admin = user
+    next()
+  } catch { return res.status(401).json({ message: 'Your session has expired. Please log in again.' }) }
+}
+
+app.get('/api/admin/users', requireAdmin, async (_req, res) => {
+  const users = await prisma.user.findMany({
+    select: { id: true, name: true, email: true, role: true, persona: true, createdAt: true },
+    orderBy: [{ role: 'asc' }, { name: 'asc' }],
+  })
+  return res.json({ users: users.map(safeUser), total: users.length })
+})
+
+app.get('/api/admin/overview', requireAdmin, async (_req, res) => {
+  const weekStart = new Date()
+  weekStart.setDate(weekStart.getDate() - 7)
+  const [totalMembers, workers, clients, administrators, newThisWeek, totalJobs, openJobs, pendingJobs, openReports] = await Promise.all([
+    prisma.user.count(),
+    prisma.user.count({ where: { role: UserRole.WORKER } }),
+    prisma.user.count({ where: { role: UserRole.CLIENT } }),
+    prisma.user.count({ where: { role: UserRole.ADMIN } }),
+    prisma.user.count({ where: { createdAt: { gte: weekStart } } }),
+    prisma.job.count(),
+    prisma.job.count({ where: { status: 'OPEN' } }),
+    prisma.job.count({ where: { status: 'PENDING_REVIEW' } }),
+    prisma.report.count({ where: { status: { in: ['OPEN', 'REVIEWING'] } } }),
+  ])
+  return res.json({ totalMembers, workers, clients, administrators, newThisWeek, totalJobs, openJobs, pendingJobs, openReports })
+})
+
+const requireClient = async (req, res, next) => {
+  const token = req.headers.authorization?.replace('Bearer ', '')
+  if (!token) return res.status(401).json({ message: 'Authentication required.' })
+  try {
+    const payload = jwt.verify(token, jwtSecret)
+    const user = await prisma.user.findUnique({ where: { id: payload.sub } })
+    if (!user || user.role !== UserRole.CLIENT) return res.status(403).json({ message: 'Client access required.' })
+    req.user = user
+    next()
+  } catch { return res.status(401).json({ message: 'Your session has expired. Please log in again.' }) }
+}
+
+const requireWorker = async (req, res, next) => {
+  const token = req.headers.authorization?.replace('Bearer ', '')
+  if (!token) return res.status(401).json({ message: 'Authentication required.' })
+  try {
+    const payload = jwt.verify(token, jwtSecret)
+    const user = await prisma.user.findUnique({ where: { id: payload.sub } })
+    if (!user || user.role !== UserRole.WORKER) return res.status(403).json({ message: 'Worker access required.' })
+    req.user = user
+    next()
+  } catch { return res.status(401).json({ message: 'Your session has expired. Please log in again.' }) }
+}
+
+const requireMember = async (req, res, next) => {
+  const token = req.headers.authorization?.replace('Bearer ', '')
+  if (!token) return res.status(401).json({ message: 'Authentication required.' })
+  try {
+    const payload = jwt.verify(token, jwtSecret)
+    const user = await prisma.user.findUnique({ where: { id: payload.sub } })
+    if (!user || user.role === UserRole.ADMIN) return res.status(403).json({ message: 'Only workers and clients can use job conversations.' })
+    req.user = user
+    next()
+  } catch { return res.status(401).json({ message: 'Your session has expired. Please log in again.' }) }
+}
+
+app.post('/api/jobs', requireClient, async (req, res) => {
+  const { title, description, category, arrangement, budget, deadline } = req.body ?? {}
+  const normalizedTitle = typeof title === 'string' ? title.trim() : ''
+  const normalizedDescription = typeof description === 'string' ? description.trim() : ''
+  const normalizedCategory = typeof category === 'string' ? category.trim() : ''
+  const normalizedArrangement = typeof arrangement === 'string' ? arrangement.trim() : ''
+  const normalizedBudget = Number(budget)
+  const parsedDeadline = deadline ? new Date(deadline) : null
+  if (normalizedTitle.length < 4 || normalizedTitle.length > 120) return res.status(400).json({ message: 'Enter a job title between 4 and 120 characters.' })
+  if (normalizedDescription.length < 20 || normalizedDescription.length > 3000) return res.status(400).json({ message: 'Describe the job in 20 to 3,000 characters.' })
+  if (!normalizedCategory || !normalizedArrangement) return res.status(400).json({ message: 'Choose a skill category and work arrangement.' })
+  if (!Number.isInteger(normalizedBudget) || normalizedBudget < 500 || normalizedBudget > 10000000) return res.status(400).json({ message: 'Enter a valid budget of at least KSh 500.' })
+  if (parsedDeadline && Number.isNaN(parsedDeadline.valueOf())) return res.status(400).json({ message: 'Enter a valid deadline.' })
+  const job = await prisma.job.create({ data: { title: normalizedTitle, description: normalizedDescription, category: normalizedCategory, arrangement: normalizedArrangement, budget: normalizedBudget, deadline: parsedDeadline, clientId: req.user.id } })
+  return res.status(201).json({ job })
+})
+
+app.get('/api/jobs/mine', requireClient, async (req, res) => {
+  const jobs = await prisma.job.findMany({ where: { clientId: req.user.id }, include: { _count: { select: { applications: true } } }, orderBy: { createdAt: 'desc' } })
+  return res.json({ jobs })
+})
+
+app.get('/api/jobs', requireWorker, async (_req, res) => {
+  const jobs = await prisma.job.findMany({
+    where: { status: 'OPEN' },
+    include: { client: { select: { name: true } }, _count: { select: { applications: true } } },
+    orderBy: { createdAt: 'desc' },
+  })
+  return res.json({ jobs })
+})
+
+app.get('/api/worker/profile', requireWorker, async (req, res) => {
+  const profile = await prisma.workerProfile.upsert({
+    where: { userId: req.user.id },
+    update: {},
+    create: { userId: req.user.id },
+  })
+  return res.json({ user: safeUser(req.user), profile })
+})
+
+app.patch('/api/worker/profile', requireWorker, async (req, res) => {
+  const { name, headline, location, bio, skills, available, availabilityHours } = req.body ?? {}
+  const updateUser = {}
+  const updateProfile = {}
+  if (typeof name === 'string') {
+    const normalizedName = name.trim()
+    if (normalizedName.length < 2 || normalizedName.length > 80) return res.status(400).json({ message: 'Enter a name between 2 and 80 characters.' })
+    updateUser.name = normalizedName
+  }
+  for (const [key, value, limit] of [['headline', headline, 100], ['location', location, 100], ['bio', bio, 1200]]) {
+    if (typeof value === 'string') updateProfile[key] = value.trim().slice(0, limit) || null
+  }
+  if (Array.isArray(skills)) updateProfile.skills = skills.filter(item => typeof item === 'string').map(item => item.trim()).filter(Boolean).slice(0, 12).map(item => item.slice(0, 40))
+  if (typeof available === 'boolean') updateProfile.available = available
+  if (availabilityHours !== undefined) {
+    const hours = Number(availabilityHours)
+    if (!Number.isInteger(hours) || hours < 1 || hours > 80) return res.status(400).json({ message: 'Availability must be between 1 and 80 hours per week.' })
+    updateProfile.availabilityHours = hours
+  }
+  const [user, profile] = await prisma.$transaction([
+    prisma.user.update({ where: { id: req.user.id }, data: updateUser }),
+    prisma.workerProfile.upsert({ where: { userId: req.user.id }, update: updateProfile, create: { userId: req.user.id, ...updateProfile } }),
+  ])
+  return res.json({ user: safeUser(user), profile })
+})
+
+app.post('/api/jobs/:jobId/applications', requireWorker, async (req, res) => {
+  const job = await prisma.job.findUnique({ where: { id: req.params.jobId } })
+  if (!job || job.status !== 'OPEN') return res.status(404).json({ message: 'This opportunity is no longer available.' })
+  const coverNote = typeof req.body?.coverNote === 'string' ? req.body.coverNote.trim().slice(0, 2000) : null
+  try {
+    const application = await prisma.jobApplication.create({ data: { jobId: job.id, workerId: req.user.id, coverNote } })
+    const conversation = await prisma.conversation.create({ data: { applicationId: application.id, clientId: job.clientId, workerId: req.user.id } })
+    await prisma.message.create({ data: { conversationId: conversation.id, senderId: req.user.id, body: coverNote || `Hello, I am interested in “${job.title}” and would be glad to discuss how I can help.` } })
+    return res.status(201).json({ application, conversationId: conversation.id })
+  } catch (error) {
+    if (error?.code === 'P2002') return res.status(409).json({ message: 'You have already applied for this job. Open Messages to continue the conversation.' })
+    throw error
+  }
+})
+
+const conversationForMember = (conversationId, userId) => prisma.conversation.findFirst({
+  where: { id: conversationId, OR: [{ clientId: userId }, { workerId: userId }] },
+  include: { application: { include: { job: true } }, client: { select: { id: true, name: true, email: true } }, worker: { select: { id: true, name: true, email: true } }, messages: { orderBy: { createdAt: 'asc' } } },
+})
+
+app.get('/api/conversations', requireMember, async (req, res) => {
+  const conversations = await prisma.conversation.findMany({
+    where: { OR: [{ clientId: req.user.id }, { workerId: req.user.id }] },
+    include: { application: { include: { job: { select: { title: true } } } }, client: { select: { id: true, name: true, email: true } }, worker: { select: { id: true, name: true, email: true } }, messages: { orderBy: { createdAt: 'desc' }, take: 1 } },
+    orderBy: { updatedAt: 'desc' },
+  })
+  return res.json({ conversations: conversations.map(conversation => ({ ...conversation, otherUser: conversation.clientId === req.user.id ? conversation.worker : conversation.client, latestMessage: conversation.messages[0] ?? null })) })
+})
+
+app.get('/api/conversations/:conversationId', requireMember, async (req, res) => {
+  const conversation = await conversationForMember(req.params.conversationId, req.user.id)
+  if (!conversation) return res.status(404).json({ message: 'Conversation not found.' })
+  await prisma.message.updateMany({ where: { conversationId: conversation.id, senderId: { not: req.user.id }, readAt: null }, data: { readAt: new Date() } })
+  return res.json({ conversation, otherUser: conversation.clientId === req.user.id ? conversation.worker : conversation.client })
+})
+
+app.post('/api/conversations/:conversationId/messages', requireMember, async (req, res) => {
+  const conversation = await conversationForMember(req.params.conversationId, req.user.id)
+  if (!conversation) return res.status(404).json({ message: 'Conversation not found.' })
+  const body = typeof req.body?.body === 'string' ? req.body.body.trim() : ''
+  if (!body || body.length > 2000) return res.status(400).json({ message: 'Write a message between 1 and 2,000 characters.' })
+  const message = await prisma.message.create({ data: { conversationId: conversation.id, senderId: req.user.id, body } })
+  await prisma.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } })
+  return res.status(201).json({ message })
+})
+
+app.get('/api/admin/jobs', requireAdmin, async (_req, res) => {
+  const jobs = await prisma.job.findMany({ include: { client: { select: { name: true, email: true } }, _count: { select: { applications: true } } }, orderBy: { createdAt: 'desc' } })
+  return res.json({ jobs, total: jobs.length })
+})
+
+app.patch('/api/admin/jobs/:jobId/status', requireAdmin, async (req, res) => {
+  const allowedStatuses = ['OPEN', 'CLOSED', 'CANCELLED', 'PENDING_REVIEW']
+  const status = req.body?.status
+  if (!allowedStatuses.includes(status)) return res.status(400).json({ message: 'Choose a valid job status.' })
+  const job = await prisma.job.update({ where: { id: req.params.jobId }, data: { status } }).catch(() => null)
+  if (!job) return res.status(404).json({ message: 'Job not found.' })
+  return res.json({ job })
+})
+
+app.post('/api/reports', requireMember, async (req, res) => {
+  const { jobId, reason, details } = req.body ?? {}
+  const normalizedReason = typeof reason === 'string' ? reason.trim() : ''
+  const normalizedDetails = typeof details === 'string' ? details.trim() : ''
+  if (!jobId || typeof jobId !== 'string') return res.status(400).json({ message: 'Choose the job you want to report.' })
+  if (normalizedReason.length < 3 || normalizedReason.length > 120) return res.status(400).json({ message: 'Give a short report reason between 3 and 120 characters.' })
+  if (normalizedDetails.length > 1500) return res.status(400).json({ message: 'Report details must be 1,500 characters or fewer.' })
+  const job = await prisma.job.findUnique({ where: { id: jobId } })
+  if (!job) return res.status(404).json({ message: 'Job not found.' })
+  const report = await prisma.report.create({ data: { jobId, reporterId: req.user.id, reason: normalizedReason, details: normalizedDetails || null } })
+  return res.status(201).json({ report })
+})
+
+app.get('/api/admin/reports', requireAdmin, async (_req, res) => {
+  const reports = await prisma.report.findMany({
+    include: { reporter: { select: { name: true, email: true, role: true } }, job: { include: { client: { select: { name: true, email: true } } } } },
+    orderBy: { createdAt: 'desc' },
+  })
+  return res.json({ reports })
+})
+
+app.patch('/api/admin/reports/:reportId', requireAdmin, async (req, res) => {
+  const { status, jobAction } = req.body ?? {}
+  if (!['REVIEWING', 'RESOLVED', 'DISMISSED'].includes(status)) return res.status(400).json({ message: 'Choose a valid report status.' })
+  const report = await prisma.report.findUnique({ where: { id: req.params.reportId } })
+  if (!report) return res.status(404).json({ message: 'Report not found.' })
+  if (jobAction === 'CANCEL' && report.jobId) await prisma.job.update({ where: { id: report.jobId }, data: { status: 'CANCELLED' } })
+  const updated = await prisma.report.update({ where: { id: report.id }, data: { status } })
+  return res.json({ report: updated })
+})
+
 app.listen(port, () => console.log(`Workify auth API running on http://localhost:${port}`))

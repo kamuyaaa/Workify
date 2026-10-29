@@ -13,6 +13,29 @@ enum UserRole {
   ADMIN
 }
 
+enum JobStatus {
+  DRAFT
+  PENDING_REVIEW
+  OPEN
+  CLOSED
+  CANCELLED
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  SHORTLISTED
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -22,4 +45,137 @@ model User {
   persona      String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  jobs         Job[]    @relation("ClientJobs")
+  applications JobApplication[] @relation("WorkerApplications")
+  portfolioItems PortfolioItem[]
+  reports      Report[] @relation("ReporterReports")
+  notifications Notification[]
+  sentMessages  Message[] @relation("SentMessages")
+  clientConversations Conversation[] @relation("ClientConversations")
+  workerConversations Conversation[] @relation("WorkerConversations")
+  workerProfile WorkerProfile?
+}
+
+model WorkerProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  headline          String?
+  location          String?
+  bio               String?
+  skills            String[] @default([])
+  available         Boolean  @default(true)
+  availabilityHours Int      @default(20)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Job {
+  id          String      @id @default(cuid())
+  title       String
+  description String
+  category    String
+  arrangement String
+  budget      Int
+  deadline    DateTime?
+  status      JobStatus   @default(PENDING_REVIEW)
+  clientId    String
+  client      User        @relation("ClientJobs", fields: [clientId], references: [id], onDelete: Cascade)
+  applications JobApplication[]
+  reports     Report[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([clientId])
+  @@index([status])
+}
+
+model JobApplication {
+  id        String            @id @default(cuid())
+  jobId     String
+  workerId  String
+  coverNote String?
+  status    ApplicationStatus @default(SUBMITTED)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  job       Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  worker    User              @relation("WorkerApplications", fields: [workerId], references: [id], onDelete: Cascade)
+  conversation Conversation?
+
+  @@unique([jobId, workerId])
+  @@index([workerId])
+}
+
+model Conversation {
+  id            String          @id @default(cuid())
+  applicationId String          @unique
+  clientId      String
+  workerId      String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  application   JobApplication  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  client        User            @relation("ClientConversations", fields: [clientId], references: [id], onDelete: Cascade)
+  worker        User            @relation("WorkerConversations", fields: [workerId], references: [id], onDelete: Cascade)
+  messages      Message[]
+
+  @@index([clientId])
+  @@index([workerId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+}
+
+model PortfolioItem {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  category    String?
+  imageUrl    String?
+  linkUrl     String?
+  published   Boolean  @default(false)
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([ownerId])
+}
+
+model Report {
+  id          String       @id @default(cuid())
+  reason      String
+  details     String?
+  status      ReportStatus @default(OPEN)
+  reporterId  String
+  jobId       String?
+  reporter    User         @relation("ReporterReports", fields: [reporterId], references: [id], onDelete: Cascade)
+  job         Job?         @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([status])
+  @@index([jobId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  readAt    DateTime?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId, readAt])
 }

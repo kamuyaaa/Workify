@@ -1,0 +1,2 @@
+/* Reserve a stable row for the time-based greeting and notification trigger. */
+.dashboard-top{min-height:48px;align-items:center;gap:16px}.dashboard-top>span{display:block;min-width:0;padding:8px 0;line-height:1.35;white-space:nowrap}.dashboard-top .notification-wrap{margin-left:auto;flex:none}.member-top{min-height:54px}.member-top .notification-wrap{margin-top:4px;flex:none}@media(max-width:560px){.dashboard-top{min-height:44px}.dashboard-top>span{font-size:13px;overflow:hidden;text-overflow:ellipsis}.member-top{min-height:0}}
