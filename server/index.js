@@ -10,18 +10,28 @@ import { PrismaClient, UserRole } from '@prisma/client'
 
 const app = express()
 const prisma = new PrismaClient()
-const port = process.env.API_PORT || 3001
+const port = process.env.PORT || process.env.API_PORT || 3001
 const jwtSecret = process.env.JWT_SECRET
 const adminSetupSecret = process.env.ADMIN_SETUP_SECRET
 const geminiApiKey = process.env.GEMINI_API_KEY
 const geminiModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite'
 const uploadDirectory = path.join(process.cwd(), 'uploads')
 const apiPublicOrigin = process.env.API_PUBLIC_ORIGIN || `http://localhost:${port}`
+const cloudinaryCloudName = process.env.CLOUDINARY_CLOUD_NAME
+const cloudinaryApiKey = process.env.CLOUDINARY_API_KEY
+const cloudinaryApiSecret = process.env.CLOUDINARY_API_SECRET
+const cloudinaryEnabled = Boolean(cloudinaryCloudName && cloudinaryApiKey && cloudinaryApiSecret)
 
 if (!jwtSecret) throw new Error('JWT_SECRET is required. Add it to .env before starting the API.')
 if (!adminSetupSecret) throw new Error('ADMIN_SETUP_SECRET is required. Add it to .env before starting the API.')
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }))
+const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map(origin => origin.trim()).filter(Boolean)
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true)
+    return callback(new Error('This origin is not allowed to access the Workify API.'))
+  },
+}))
 app.use(express.json({ limit: '6mb' }))
 app.use('/uploads', express.static(uploadDirectory))
 
@@ -32,6 +42,33 @@ const secretsMatch = (submitted, expected) => {
   const submittedBuffer = Buffer.from(submitted)
   const expectedBuffer = Buffer.from(expected)
   return submittedBuffer.length === expectedBuffer.length && crypto.timingSafeEqual(submittedBuffer, expectedBuffer)
+}
+
+const storeImage = async (dataUrl, userId, category) => {
+  if (cloudinaryEnabled) {
+    const timestamp = Math.floor(Date.now() / 1000)
+    const folder = `workify/${category}`
+    const publicId = `${userId}-${crypto.randomUUID()}`
+    const signature = crypto.createHash('sha1').update(`folder=${folder}&public_id=${publicId}&timestamp=${timestamp}${cloudinaryApiSecret}`).digest('hex')
+    const form = new FormData()
+    form.append('file', dataUrl)
+    form.append('api_key', cloudinaryApiKey)
+    form.append('timestamp', String(timestamp))
+    form.append('folder', folder)
+    form.append('public_id', publicId)
+    form.append('signature', signature)
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudinaryCloudName}/image/upload`, { method: 'POST', body: form })
+    const body = await response.json()
+    if (!response.ok || !body.secure_url) throw new Error(body.error?.message || 'Cloud image storage failed.')
+    return body.secure_url
+  }
+  if (process.env.NODE_ENV === 'production') throw new Error('Image storage is not configured. Add the Cloudinary environment variables.')
+  await mkdir(uploadDirectory, { recursive: true })
+  const imageType = dataUrl.match(/^data:image\/(png|jpeg|webp);base64,/)
+  const extension = imageType?.[1] === 'jpeg' ? 'jpg' : imageType?.[1]
+  const filename = `${userId}-${category}-${crypto.randomUUID()}.${extension}`
+  await writeFile(path.join(uploadDirectory, filename), Buffer.from(dataUrl.split(',')[1], 'base64'))
+  return `${apiPublicOrigin}/uploads/${filename}`
 }
 
 const skillLibrary = ['Graphic Design', 'Brand Identity', 'Canva', 'Figma', 'UI/UX Design', 'Web Development', 'HTML & CSS', 'JavaScript', 'React', 'WordPress', 'Software Support', 'Content Writing', 'Copywriting', 'Social Media', 'SEO', 'Digital Marketing', 'Photography', 'Videography', 'Video Editing', 'Data Entry', 'Virtual Assistance', 'Customer Support', 'Research', 'Bookkeeping', 'Plumbing', 'Electrical Wiring', 'Appliance Repair', 'Painting', 'Welding', 'Cleaning', 'Catering', 'Baking', 'Farming', 'Tutoring', 'Mathematics', 'Science', 'Transport & Delivery', 'Tailoring', 'Hair & Beauty']
@@ -264,11 +301,7 @@ app.post('/api/worker/profile/image', requireWorker, async (req, res) => {
   if (!match) return res.status(400).json({ message: 'Choose a PNG, JPEG, or WebP image.' })
   const image = Buffer.from(match[3], 'base64')
   if (!image.length || image.length > 4 * 1024 * 1024) return res.status(400).json({ message: 'Choose an image smaller than 4 MB.' })
-  const extension = match[2] === 'jpeg' ? 'jpg' : match[2]
-  await mkdir(uploadDirectory, { recursive: true })
-  const filename = `${req.user.id}-profile-${crypto.randomUUID()}.${extension}`
-  await writeFile(path.join(uploadDirectory, filename), image)
-  const imageUrl = `${apiPublicOrigin}/uploads/${filename}`
+  const imageUrl = await storeImage(dataUrl, req.user.id, 'profiles')
   const profile = await prisma.workerProfile.upsert({
     where: { userId: req.user.id },
     update: { imageUrl },
@@ -357,11 +390,8 @@ app.post('/api/worker/portfolio/image', requireWorker, async (req, res) => {
   if (!match) return res.status(400).json({ message: 'Choose a PNG, JPEG, or WebP image.' })
   const image = Buffer.from(match[3], 'base64')
   if (!image.length || image.length > 4 * 1024 * 1024) return res.status(400).json({ message: 'Choose an image smaller than 4 MB.' })
-  const extension = match[2] === 'jpeg' ? 'jpg' : match[2]
-  await mkdir(uploadDirectory, { recursive: true })
-  const filename = `${req.user.id}-${crypto.randomUUID()}.${extension}`
-  await writeFile(path.join(uploadDirectory, filename), image)
-  return res.status(201).json({ imageUrl: `${apiPublicOrigin}/uploads/${filename}` })
+  const imageUrl = await storeImage(dataUrl, req.user.id, 'portfolio')
+  return res.status(201).json({ imageUrl })
 })
 
 app.post('/api/worker/portfolio', requireWorker, async (req, res) => {
@@ -480,6 +510,11 @@ app.patch('/api/admin/reports/:reportId', requireAdmin, async (req, res) => {
   if (jobAction === 'CANCEL' && report.jobId) await prisma.job.update({ where: { id: report.jobId }, data: { status: 'CANCELLED' } })
   const updated = await prisma.report.update({ where: { id: report.id }, data: { status } })
   return res.json({ report: updated })
+})
+
+app.use((error, _req, res, _next) => {
+  console.error(error)
+  return res.status(500).json({ message: error.message || 'The Workify server could not complete that request.' })
 })
 
 app.listen(port, () => console.log(`Workify auth API running on http://localhost:${port}`))
