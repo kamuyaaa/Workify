@@ -60,7 +60,59 @@
   text-align: center;
 }
 
+.worker-job-layout {
+  display: block;
+}
+
+.worker-job-results-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 2px;
+}
+
+.worker-job-results-head > div:first-child > b,
+.worker-job-results-head > div:first-child > span {
+  display: block;
+}
+
+.worker-job-results-head > div:first-child > b {
+  font-size: 18px;
+}
+
+.worker-job-results-head > div:first-child > span {
+  margin-top: 3px;
+  color: #667596;
+  font-size: 12px;
+}
+
+.worker-job-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.worker-job-tools > a {
+  color: #6239d1;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.worker-job-tools .job-list-controls {
+  margin: 0;
+}
+
 @media (max-width: 700px) {
+  .worker-job-results-head,
+  .worker-job-tools {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+
   .worker-job-results article {
     grid-template-columns: 42px minmax(0, 1fr);
   }

@@ -95,17 +95,17 @@ export function WorkerJobBoard() {
       </section>
       {error && <p className="auth-error">{error}</p>}
       <section className="worker-job-layout">
-        <aside className="worker-filters">
-          <b>Live database jobs</b>
-          <p>{jobs.length} open opportunities</p>
-          <a href="/worker/messages">Open job messages</a>
-        </aside>
         <div className="worker-job-results">
-          <div>
-            <b>Open opportunities</b>
-            <span>{visible.length} match your search</span>
+          <div className="worker-job-results-head">
+            <div>
+              <b>Open opportunities</b>
+              <span>{visible.length} match your search</span>
+            </div>
+            <div className="worker-job-tools">
+              <a href="/worker/messages">Job messages</a>
+              <div className="job-list-controls"><label>Sort by <select value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}><option value="newest">Most recent</option><option value="alphabetical">Alphabetical A–Z</option></select></label></div>
+            </div>
           </div>
-          <div className="job-list-controls"><label>Sort by <select value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}><option value="newest">Most recent</option><option value="alphabetical">Alphabetical A–Z</option></select></label></div>
           {pagedJobs.map((job) => (
             <article key={job.id}>
               <span className="work-icon">
