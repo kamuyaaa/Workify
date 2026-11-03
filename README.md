@@ -56,6 +56,9 @@ AI-generated challenges are practice work. They are not professional certificati
 | ORM | Prisma |
 | Authentication | bcrypt password hashing and JWT |
 | AI | Google Gemini API (optional) with local fallback templates |
+| Production frontend | Vercel |
+| Production API and database | Render Web Service and Render PostgreSQL |
+| Production media storage | Cloudinary |
 | Icons | Lucide React |
 | Development | npm, Git, GitHub |
 
@@ -106,6 +109,11 @@ API_PORT=3001
 # Optional: enables Gemini-generated daily challenges
 GEMINI_API_KEY="your-google-ai-studio-key"
 GEMINI_MODEL="gemini-2.5-flash-lite"
+
+# Required in production for permanent profile and portfolio images
+CLOUDINARY_CLOUD_NAME="your-cloud-name"
+CLOUDINARY_API_KEY="your-cloudinary-api-key"
+CLOUDINARY_API_SECRET="your-cloudinary-api-secret"
 ```
 
 Never commit `.env` or expose API keys, database passwords, or JWT secrets.
@@ -146,6 +154,88 @@ Open `http://localhost:5173`.
 npm run build
 ```
 
+## Deployment
+
+Workify is deployed as separate frontend, API, database, and media services. This keeps the React application fast while allowing the API to safely hold secrets and connect privately to PostgreSQL.
+
+```text
+Browser
+  → Vercel: React/Vite frontend
+  → Render: Express API
+  → Render PostgreSQL: users, jobs, applications, conversations and evidence metadata
+  → Cloudinary: profile photos and portfolio-evidence images
+  → Google Gemini: optional daily-challenge generation
+```
+
+### Live services
+
+- Frontend: [workify-delta.vercel.app](https://workify-delta.vercel.app/)
+- API: [workify-api-ff1x.onrender.com](https://workify-api-ff1x.onrender.com/)
+
+### Render API deployment
+
+1. Create a Render PostgreSQL database and a Render Web Service from this repository.
+2. Use the same Render region for both services.
+3. Configure the web service:
+
+```text
+Build Command: npm install && npx prisma@6.19.2 generate
+Start Command: npm start
+```
+
+4. Add the following environment variables to the **Web Service** (never commit them):
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Render PostgreSQL **Internal Database URL** |
+| `JWT_SECRET` | Long private secret used to sign login sessions |
+| `ADMIN_SETUP_SECRET` | Separate private secret for initial administrator setup |
+| `GEMINI_API_KEY` | Optional Google Gemini API key |
+| `GEMINI_MODEL` | `gemini-2.5-flash-lite` |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
+| `CLOUDINARY_API_KEY` | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret |
+| `CLIENT_ORIGIN` | `http://localhost:5173,https://workify-delta.vercel.app` |
+| `NODE_ENV` | `production` |
+
+`npm start` runs `prisma migrate deploy` before starting Express, so the production database schema is created automatically. Do not use `prisma migrate reset` in production.
+
+### Vercel frontend deployment
+
+Import this GitHub repository as a Vite project in Vercel, then use:
+
+```text
+Install Command: npm install
+Build Command: npm run build
+Output Directory: dist
+```
+
+Add this Vercel environment variable:
+
+| Variable | Value |
+| --- | --- |
+| `VITE_API_URL` | `https://workify-api-ff1x.onrender.com` |
+
+The frontend sends `/api/...` requests to this URL in production. Only values prefixed with `VITE_` are exposed to the browser, so never put secrets in Vercel frontend variables.
+
+### Seed the production demonstration database
+
+Migrations create empty tables; they do not copy local users or jobs. To add demonstration data to Render PostgreSQL from a local terminal, temporarily use the database's **External Database URL**:
+
+```cmd
+set "DATABASE_URL=postgresql://YOUR_RENDER_EXTERNAL_DATABASE_URL"
+npm run db:seed
+set DATABASE_URL=
+```
+
+The seed is idempotent for its demonstration records. It creates 51 users, 60+ varied client-owned jobs, applications, private conversations, and sample messages. Do not paste database URLs into source files, screenshots, or public chats.
+
+### Deployment notes
+
+- Cloudinary is required in production because Render web-service files are ephemeral; local image uploads are intended only for development.
+- Render's free web service can sleep after inactivity, so the first request after idle time can be slower. Open the application shortly before a demonstration.
+- Rotate any database URL, Cloudinary key, Gemini key, or other secret if it is ever exposed.
+
 ## Main routes
 
 | Route | Purpose |
@@ -183,7 +273,7 @@ npm run build
 - Jobs are visible to workers only after administrator approval.
 - Private conversations are limited to the job’s client and worker.
 - Workify Challenges are visibly separated from real client work.
-- The system accepts evidence links; file upload/object storage is a future enhancement.
+- Evidence can include an external link and an uploaded image. Production images are stored in Cloudinary; local development falls back to the `uploads/` folder.
 - Production deployment should add stronger rate limiting, email verification, file scanning, audit logs, payment handling, and a secure secrets platform.
 
 ## Repository
