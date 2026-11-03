@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-label="Workify">
+  <defs>
+    <linearGradient id="blue" x1="10" y1="16" x2="25" y2="48" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1bddec" />
+      <stop offset="1" stop-color="#2875f8" />
+    </linearGradient>
+    <linearGradient id="violet" x1="26" y1="10" x2="42" y2="53" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ae69f5" />
+      <stop offset="1" stop-color="#6246db" />
+    </linearGradient>
+    <linearGradient id="purple" x1="40" y1="16" x2="55" y2="48" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c370f9" />
+      <stop offset="1" stop-color="#7345e8" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#ffffff" />
+  <rect x="10" y="18" width="15" height="30" rx="8" fill="url(#blue)" transform="rotate(-26 17.5 33)" />
+  <rect x="25" y="12" width="15" height="36" rx="8" fill="url(#violet)" transform="rotate(3 32.5 30)" />
+  <rect x="40" y="18" width="15" height="30" rx="8" fill="url(#purple)" transform="rotate(26 47.5 33)" />
+</svg>
