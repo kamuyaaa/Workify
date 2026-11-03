@@ -1,0 +1,73 @@
+.worker-job-results article {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 138px;
+  align-items: center;
+}
+
+.worker-job-results .job-right {
+  display: flex;
+  min-width: 138px;
+  margin-left: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  text-align: left;
+}
+
+.worker-job-results .job-right > b {
+  margin: 0 0 1px;
+  color: #dd8500;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+}
+
+.worker-job-results .job-right .button,
+.worker-job-results .job-right .report-job-control button {
+  box-sizing: border-box;
+  display: inline-flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 10px;
+  font: 800 12px inherit;
+}
+
+.worker-job-results .job-right .button {
+  border: 0;
+  background: linear-gradient(110deg, #7430e8, #5649de);
+  color: #fff;
+}
+
+.worker-job-results .job-right .report-job-control {
+  display: block;
+  width: 100%;
+}
+
+.worker-job-results .job-right .report-job-control button {
+  border-color: #f1d3cb;
+  background: #fff9f7;
+  color: #ad4f3b;
+}
+
+.worker-job-results .job-right .report-job-control small {
+  display: block;
+  max-width: none;
+  margin-top: 5px;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .worker-job-results article {
+    grid-template-columns: 42px minmax(0, 1fr);
+  }
+
+  .worker-job-results .job-right {
+    grid-column: 2;
+    width: min(100%, 220px);
+    margin-top: 4px;
+  }
+}
