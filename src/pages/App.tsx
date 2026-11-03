@@ -50,6 +50,7 @@ import "../styles/profile-image-upload.css";
 import "../styles/member-challenge-state.css";
 import "../styles/profile-editor-controls.css";
 import "../styles/worker-settings-live.css";
+import "../styles/responsive-role-navigation.css";
 
 const routes: Record<string, ReactElement> = {
   "/": <LandingPage />,

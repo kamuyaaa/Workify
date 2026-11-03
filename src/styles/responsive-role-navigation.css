@@ -1,0 +1,64 @@
+.role-menu-toggle,
+.role-sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .role-menu-toggle {
+    position: fixed;
+    z-index: 102;
+    top: 14px;
+    left: 14px;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid #dde5f5;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #5530c7;
+    box-shadow: 0 8px 22px #283d711f;
+    cursor: pointer;
+  }
+
+  .role-sidebar-backdrop {
+    position: fixed;
+    z-index: 100;
+    inset: 0;
+    display: block;
+    width: 100%;
+    border: 0;
+    background: #101b3f66;
+    cursor: default;
+  }
+
+  .portal .role-sidebar {
+    position: fixed;
+    z-index: 101;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    width: min(294px, 84vw);
+    padding: 26px 18px;
+    overflow-y: auto;
+    transform: translateX(-105%);
+    transition: transform 0.24s ease;
+    box-shadow: 14px 0 36px #1e2f5e2b;
+  }
+
+  .portal .role-sidebar.mobile-open {
+    transform: translateX(0);
+  }
+
+  .portal .role-sidebar .brand {
+    margin-left: 42px;
+  }
+
+  .worker-main,
+  .client-main,
+  .dashboard,
+  .member-home {
+    padding-top: 76px;
+  }
+}

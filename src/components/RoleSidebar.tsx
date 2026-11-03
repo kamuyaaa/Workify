@@ -4,10 +4,13 @@ import {
   Home,
   LayoutDashboard,
   LogOut,
+  Menu,
   MessageSquare,
   Settings,
   UserRound,
+  X,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { auth } from "../lib/auth";
 
 const workerItems = [
@@ -30,13 +33,33 @@ const clientItems = [
 
 export function RoleSidebar({ role }: { role: "worker" | "client" }) {
   const items = role === "worker" ? workerItems : clientItems;
+  const [open, setOpen] = useState(false);
   const logout = () => {
     auth.clear();
     window.location.assign("/");
   };
 
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, []);
+
   return (
-    <aside className="role-sidebar">
+    <>
+      <button
+        className="role-menu-toggle"
+        type="button"
+        aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+      >
+        {open ? <X size={21} /> : <Menu size={21} />}
+      </button>
+      {open && <button className="role-sidebar-backdrop" type="button" aria-label="Close navigation menu" onClick={() => setOpen(false)} />}
+      <aside className={`role-sidebar${open ? " mobile-open" : ""}`}>
       <a className="brand" href="/">
         <span className="mark">
           <i />
@@ -53,6 +76,7 @@ export function RoleSidebar({ role }: { role: "worker" | "client" }) {
             className={window.location.pathname === href ? "selected" : ""}
             href={href as string}
             key={name as string}
+            onClick={() => setOpen(false)}
           >
             <ItemIcon size={19} />
             {name as string}
@@ -73,6 +97,7 @@ export function RoleSidebar({ role }: { role: "worker" | "client" }) {
         <a
           className="sidebar-action"
           href={role === "worker" ? "/worker/profile" : "/client/post-job"}
+          onClick={() => setOpen(false)}
         >
           {role === "worker" ? "Complete Profile" : "Post a Job"}
         </a>
@@ -81,6 +106,7 @@ export function RoleSidebar({ role }: { role: "worker" | "client" }) {
         <LogOut size={18} />
         Log out
       </button>
-    </aside>
+      </aside>
+    </>
   );
 }
