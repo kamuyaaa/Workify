@@ -72,7 +72,7 @@ const storeImage = async (dataUrl, userId, category) => {
 }
 
 const skillLibrary = ['Graphic Design', 'Brand Identity', 'Canva', 'Figma', 'UI/UX Design', 'Web Development', 'HTML & CSS', 'JavaScript', 'React', 'WordPress', 'Software Support', 'Content Writing', 'Copywriting', 'Social Media', 'SEO', 'Digital Marketing', 'Photography', 'Videography', 'Video Editing', 'Data Entry', 'Virtual Assistance', 'Customer Support', 'Research', 'Bookkeeping', 'Plumbing', 'Electrical Wiring', 'Appliance Repair', 'Painting', 'Welding', 'Cleaning', 'Catering', 'Baking', 'Farming', 'Tutoring', 'Mathematics', 'Science', 'Transport & Delivery', 'Tailoring', 'Hair & Beauty']
-const normaliseSkills = (skills) => Array.isArray(skills) ? [...new Set(skills.filter(item => typeof item === 'string').map(item => item.trim()).filter(Boolean).slice(0, 12).map(item => item.slice(0, 40)))] : []
+const normaliseSkills = (skills) => Array.isArray(skills) ? [...new Set(skills.filter(item => typeof item === 'string').map(item => item.trim()).filter(Boolean).map(item => item.slice(0, 40)))].slice(0, 12) : []
 const todayUtc = () => new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`)
 
 const pickSkill = (skills) => skills.length ? skills[Math.floor(Math.random() * skills.length)] : null
@@ -517,4 +517,16 @@ app.use((error, _req, res, _next) => {
   return res.status(500).json({ message: error.message || 'The Workify server could not complete that request.' })
 })
 
-app.listen(port, () => console.log(`Workify auth API running on http://localhost:${port}`))
+export {
+  app,
+  cleanChallenge,
+  fallbackChallenge,
+  generateChallenge,
+  normaliseSkills,
+  safeUser,
+  skillLibrary,
+}
+
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(port, () => console.log(`Workify auth API running on http://localhost:${port}`))
+}

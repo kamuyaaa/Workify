@@ -154,6 +154,20 @@ Open `http://localhost:5173`.
 npm run build
 ```
 
+## Testing and quality assurance
+
+Workify uses Vitest, React Testing Library, Supertest, Playwright and V8 coverage reporting. API tests replace Prisma with an isolated mock client, so they never write to the Render production database. Playwright covers public browser navigation, while `.env.test` is reserved for a separate test database.
+
+```bash
+npm test                 # unit, component and API tests
+npm run test:coverage    # terminal and HTML coverage reports
+npm run test:e2e         # public browser journey
+npm run test:db          # migrations only for .env.test DATABASE_URL
+npm run build            # type-check and production build
+```
+
+Latest verified baseline: **35 automated tests passed** (34 Vitest plus 1 Playwright), with **63.22% line coverage**. See [TESTING.md](./TESTING.md) for commands, suite structure, coverage detail, safety boundaries and known limitations.
+
 ## Deployment
 
 Workify is deployed as separate frontend, API, database, and media services. This keeps the React application fast while allowing the API to safely hold secrets and connect privately to PostgreSQL.
