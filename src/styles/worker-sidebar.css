@@ -4,3 +4,13 @@
 .role-sidebar .sidebar-note b{color:#152963}.role-sidebar .sidebar-note span{color:#56668e}.role-sidebar a.selected{background:#f0eaff!important;color:#6638dc!important}
 .role-sidebar a:not(.brand):hover{background:#f8f6ff;color:#6638dc}
 .sidebar-action{background:linear-gradient(110deg,#7430e8,#504cdd);color:#fff!important;text-decoration:none;text-align:center;border-radius:18px;padding:10px;font:700 12px inherit;margin-top:3px}
+
+@media (min-width: 901px) {
+  .portal .role-sidebar {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    overflow-y: auto;
+  }
+}
