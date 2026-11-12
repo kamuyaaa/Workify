@@ -6,6 +6,35 @@ Workify is a Kenyan skills-to-opportunity marketplace for students, graduates, t
 Skills → Evidence → Portfolio → Opportunity → Experience → Reputation
 ```
 
+## Table of Contents
+
+- [What the system does](#what-the-system-does)
+  - [Workers](#workers)
+  - [Clients](#clients)
+  - [Administrators](#administrators)
+- [AI daily challenges](#ai-daily-challenges)
+- [Technology](#technology)
+- [Database model](#database-model)
+- [Local setup](#local-setup)
+  - [Prerequisites](#prerequisites)
+  - [1. Install dependencies](#1-install-dependencies)
+  - [2. Configure environment variables](#2-configure-environment-variables)
+  - [3. Apply database migrations and seed demo data](#3-apply-database-migrations-and-seed-demo-data)
+  - [4. Run the application](#4-run-the-application)
+  - [Production build](#production-build)
+- [Testing and quality assurance](#testing-and-quality-assurance)
+- [Deployment](#deployment)
+  - [Live services](#live-services)
+  - [Render API deployment](#render-api-deployment)
+  - [Vercel frontend deployment](#vercel-frontend-deployment)
+  - [Seed the production demonstration database](#seed-the-production-demonstration-database)
+  - [Deployment notes](#deployment-notes)
+- [Main routes](#main-routes)
+- [API highlights](#api-highlights)
+- [Current scope and safety notes](#current-scope-and-safety-notes)
+- [Team](#team)
+- [Repository](#repository)
+
 ## What the system does
 
 ### Workers
@@ -289,6 +318,15 @@ The seed is idempotent for its demonstration records. It creates 51 users, 60+ v
 - Workify Challenges are visibly separated from real client work.
 - Evidence can include an external link and an uploaded image. Production images are stored in Cloudinary; local development falls back to the `uploads/` folder.
 - Production deployment should add stronger rate limiting, email verification, file scanning, audit logs, payment handling, and a secure secrets platform.
+
+## Team
+
+<!-- Replace the placeholder rows below with your real team details. -->
+
+| Name | Role | Responsibilities | GitHub |
+| --- | --- | --- | --- |
+| Ralph Katua| System development | Design and development of the Workify system: frontend, API, database, testing, and deployment | [@kamuyaaa](https://github.com/kamuyaaa) |
+| Maria Ambani | Documentation | Project documentation: README, user and technical guides, and testing and deployment notes | [@indosio8](https://github.com/indosio8) |
 
 ## Repository
 
